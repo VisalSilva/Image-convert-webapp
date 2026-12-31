@@ -1,2544 +1,805 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Image Convert</title>
-<style>
-  :root {
-    --bg: #f5f5f7;
-    --surface: #ffffff;
-    --surface-subtle: #f2f2f7;
-    --surface-hover: #ececf1;
-    --border: rgba(0, 0, 0, 0.08);
-    --border-strong: rgba(0, 0, 0, 0.14);
-    --text: #1d1d1f;
-    --text-secondary: #6e6e73;
-    --text-tertiary: #8e8e93;
-    --accent: #0071e3;
-    --accent-hover: #0077ed;
-    --accent-soft: rgba(0, 113, 227, 0.1);
-    --green: #28a745;
-    --green-soft: rgba(40, 167, 69, 0.12);
-    --amber: #b25e09;
-    --red: #d70015;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-    --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.06);
-    --radius-lg: 18px;
-    --radius-md: 12px;
-    --radius-sm: 9px;
-    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #000000;
-      --surface: #1c1c1e;
-      --surface-subtle: #2c2c2e;
-      --surface-hover: #363638;
-      --border: rgba(255, 255, 255, 0.1);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --text: #f5f5f7;
-      --text-secondary: #a1a1a6;
-      --text-tertiary: #8e8e93;
-      --accent: #0a84ff;
-      --accent-hover: #2994ff;
-      --accent-soft: rgba(10, 132, 255, 0.18);
-      --green: #30d158;
-      --green-soft: rgba(48, 209, 88, 0.16);
-      --amber: #ff9f0a;
-      --red: #ff453a;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.45);
-    }
-  }
-
-  *, *::before, *::after {
-    box-sizing: border-box;
-  }
-
-  [hidden] {
-    display: none !important;
-  }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    min-height: 100%;
-  }
-
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 28px 16px 48px;
-  }
-
-  .app {
-    width: 100%;
-    max-width: 720px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  /* Header */
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 4px 2px;
-    gap: 12px;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .brand-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    background: linear-gradient(145deg, var(--accent), #34aadc);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    box-shadow: var(--shadow-sm);
-    flex-shrink: 0;
-  }
-
-  .brand-title {
-    font-size: 20px;
-    font-weight: 650;
-    letter-spacing: -0.025em;
-    margin: 0;
-  }
-
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 5px 11px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-
-  .status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--green);
-    flex-shrink: 0;
-  }
-
-  /* Cards */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
-  }
-
-  /* Drop Zone */
-  .dropzone {
-    padding: 36px 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-    border: 1.5px dashed transparent;
-    border-radius: var(--radius-lg);
-    user-select: none;
-  }
-
-  .dropzone.compact {
-    padding: 16px 20px;
-    flex-direction: row;
-    justify-content: space-between;
-    text-align: left;
-    gap: 12px;
-    border-radius: 0;
-    border-bottom: 1px solid var(--border);
-    border-top: none;
-    border-left: none;
-    border-right: none;
-  }
-
-  .dropzone:hover {
-    background: var(--surface-subtle);
-  }
-
-  .dropzone.dragover {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-  }
-
-  .drop-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--surface-subtle);
-    color: var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 12px;
-    flex-shrink: 0;
-  }
-
-  .dropzone.compact .drop-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    margin-bottom: 0;
-  }
-
-  .drop-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .dropzone.compact .drop-copy {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .drop-title {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  .drop-sub {
-    font-size: 13px;
-    color: var(--text-secondary);
-  }
-
-  .btn-add-small {
-    display: none;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border: none;
-    border-radius: 999px;
-    padding: 6px 13px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: opacity 0.15s ease;
-  }
-
-  .dropzone.compact .btn-add-small {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .btn-add-small:hover {
-    opacity: 0.85;
-  }
-
-  /* File Queue */
-  .queue {
-    display: flex;
-    flex-direction: column;
-    max-height: 320px;
-    overflow-y: auto;
-  }
-
-  .queue:empty {
-    display: none;
-  }
-
-  .file-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 11px 18px;
-    border-bottom: 1px solid var(--border);
-    transition: background-color 0.15s ease;
-  }
-
-  .file-row:last-child {
-    border-bottom: none;
-  }
-
-  .file-row:hover {
-    background: var(--surface-subtle);
-  }
-
-  .thumb-btn {
-    width: 42px;
-    height: 42px;
-    border-radius: 9px;
-    overflow: hidden;
-    padding: 0;
-    border: 1px solid var(--border);
-    background: repeating-conic-gradient(rgba(128,128,128,0.14) 0% 25%, transparent 0% 50%) 50% / 10px 10px;
-    flex-shrink: 0;
-    cursor: pointer;
-    position: relative;
-  }
-
-  .thumb-btn img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .file-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .file-name {
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .file-meta {
-    font-size: 12px;
-    color: var(--text-secondary);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .badge-save {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--green-soft);
-    color: var(--green);
-  }
-
-  .badge-note {
-    font-size: 11px;
-    font-weight: 500;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--surface-subtle);
-    color: var(--text-secondary);
-  }
-
-  .badge-err {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: rgba(215, 0, 21, 0.12);
-    color: var(--red);
-  }
-
-  .row-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  .icon-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .icon-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-  }
-
-  .icon-btn.primary {
-    color: var(--accent);
-  }
-
-  .icon-btn.primary:hover {
-    background: var(--accent-soft);
-  }
-
-  .spinner {
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--border-strong);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-    margin: 0 7px;
-  }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  /* Controls Card */
-  .controls {
-    padding: 18px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .control-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .control-label-group {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .control-label {
-    font-size: 14px;
-    font-weight: 550;
-    letter-spacing: -0.01em;
-  }
-
-  .control-hint {
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-
-  /* Segmented Control */
-  .segmented {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    background: var(--surface-subtle);
-    padding: 3px;
-    border-radius: 10px;
-    position: relative;
-    width: 100%;
-  }
-
-  .segmented.compact {
-    width: auto;
-    min-width: 160px;
-    display: inline-grid;
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 1fr;
-  }
-
-  .segmented button {
-    position: relative;
-    z-index: 1;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: var(--font);
-    font-size: 13px;
-    font-weight: 600;
-    padding: 7px 14px;
-    border-radius: 7.5px;
-    cursor: pointer;
-    transition: color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
-    white-space: nowrap;
-  }
-
-  .segmented.compact button {
-    font-size: 12.5px;
-    font-weight: 550;
-    padding: 5px 11px;
-  }
-
-  .segmented button.active {
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-  }
-
-  .divider {
-    height: 1px;
-    background: var(--border);
-    margin: 0 -20px;
-  }
-
-  /* Toggle Switch (Apple Style) */
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 44px;
-    height: 26px;
-    flex-shrink: 0;
-  }
-
-  .switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    position: absolute;
-  }
-
-  .switch-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background: var(--border-strong);
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-
-  .switch-track::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .switch input:checked + .switch-track {
-    background: var(--accent);
-  }
-
-  .switch input:checked + .switch-track::after {
-    transform: translateX(18px);
-  }
-
-  .switch input:focus-visible + .switch-track {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  /* Quality Slider */
-  .slider-block {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: opacity 0.2s ease;
-  }
-
-  .slider-block.locked {
-    opacity: 0.55;
-  }
-
-  .slider-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .slider-value {
-    font-size: 13.5px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--accent);
-  }
-
-  .slider-block.locked .slider-value {
-    color: var(--text-secondary);
-  }
-
-  input[type="range"].apple-slider {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--surface-subtle);
-    outline: none;
-    cursor: pointer;
-    margin: 0;
-  }
-
-  input[type="range"].apple-slider:disabled {
-    cursor: not-allowed;
-  }
-
-  input[type="range"].apple-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #ffffff;
-    border: 0.5px solid rgba(0, 0, 0, 0.12);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-    transition: transform 0.12s ease;
-  }
-
-  input[type="range"].apple-slider:not(:disabled)::-webkit-slider-thumb:hover {
-    transform: scale(1.06);
-  }
-
-  input[type="range"].apple-slider::-moz-range-thumb {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #ffffff;
-    border: 0.5px solid rgba(0, 0, 0, 0.12);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-  }
-
-  /* Format-Specific Disclosure */
-  .options-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: var(--font);
-    font-size: 13px;
-    font-weight: 550;
-    padding: 2px 0;
-    cursor: pointer;
-    transition: color 0.15s ease;
-  }
-
-  .options-toggle:hover {
-    color: var(--text);
-  }
-
-  .options-toggle .chev {
-    transition: transform 0.2s ease;
-  }
-
-  .options-toggle[aria-expanded="true"] .chev {
-    transform: rotate(180deg);
-  }
-
-  .options-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding-top: 6px;
-  }
-
-  .options-panel[hidden] {
-    display: none;
-  }
-
-  .format-group {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .format-group[hidden] {
-    display: none;
-  }
-
-  /* Matte Color Picker */
-  .swatches {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .swatch {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 1px solid var(--border-strong);
-    cursor: pointer;
-    padding: 0;
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
-  }
-
-  .swatch.active {
-    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-  }
-
-  .swatch:hover {
-    transform: scale(1.08);
-  }
-
-  .color-input {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 1px solid var(--border-strong);
-    padding: 0;
-    background: none;
-    cursor: pointer;
-    overflow: hidden;
-  }
-
-  .color-input::-webkit-color-swatch-wrapper {
-    padding: 0;
-  }
-
-  .color-input::-webkit-color-swatch {
-    border: none;
-    border-radius: 50%;
-  }
-
-  /* Action Bar */
-  .action-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 2px 2px 0;
-  }
-
-  .summary-text {
-    font-size: 13px;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .summary-text strong {
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  .action-buttons {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-  }
-
-  .btn {
-    font-family: var(--font);
-    font-size: 14px;
-    font-weight: 550;
-    padding: 10px 18px;
-    border-radius: 999px;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    transition: background-color 0.16s ease, opacity 0.16s ease, transform 0.1s ease;
-    white-space: nowrap;
-  }
-
-  .btn:active:not(:disabled) {
-    transform: scale(0.985);
-  }
-
-  .btn:disabled {
-    opacity: 0.42;
-    cursor: not-allowed;
-  }
-
-  .btn-secondary {
-    background: var(--surface);
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
-  }
-
-  .btn-secondary:hover:not(:disabled) {
-    background: var(--surface-subtle);
-    color: var(--text);
-  }
-
-  .btn-primary {
-    background: var(--accent);
-    color: #ffffff;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .btn-primary:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  .btn-success {
-    background: var(--green);
-    color: #ffffff;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .btn-success:hover:not(:disabled) {
-    filter: brightness(1.05);
-  }
-
-  /* Toast */
-  .toast {
-    position: fixed;
-    bottom: 22px;
-    left: 50%;
-    transform: translateX(-50%) translateY(14px);
-    background: var(--text);
-    color: var(--surface);
-    font-size: 13px;
-    font-weight: 500;
-    padding: 9px 16px;
-    border-radius: 999px;
-    box-shadow: var(--shadow-md);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 100;
-    white-space: nowrap;
-    max-width: calc(100vw - 32px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  /* Compare Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.58);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    z-index: 90;
-  }
-
-  .modal-backdrop[hidden] {
-    display: none;
-  }
-
-  .modal {
-    width: 100%;
-    max-width: 680px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
-    gap: 12px;
-  }
-
-  .modal-title {
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .compare-stage {
-    position: relative;
-    width: 100%;
-    height: 360px;
-    background: repeating-conic-gradient(rgba(128,128,128,0.12) 0% 25%, transparent 0% 50%) 50% / 14px 14px;
-    overflow: hidden;
-    user-select: none;
-    touch-action: none;
-  }
-
-  .compare-stage img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
-  }
-
-  .compare-after-wrap {
-    position: absolute;
-    inset: 0;
-    clip-path: inset(0 0 0 50%);
-  }
-
-  .compare-divider {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 2px;
-    background: #ffffff;
-    box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
-    pointer-events: none;
-  }
-
-  .compare-knob {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: #ffffff;
-    color: #1d1d1f;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: 700;
-    pointer-events: none;
-  }
-
-  .compare-tag {
-    position: absolute;
-    top: 12px;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.6);
-    color: #ffffff;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    pointer-events: none;
-  }
-
-  .compare-tag.left { left: 12px; }
-  .compare-tag.right { right: 12px; }
-
-  .compare-footer {
-    padding: 12px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12.5px;
-    color: var(--text-secondary);
-    border-top: 1px solid var(--border);
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  /* Full-window Drag Overlay */
-  .window-drop-overlay {
-    position: fixed;
-    inset: 14px;
-    border-radius: 24px;
-    background: rgba(245, 245, 247, 0.78);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 2px dashed var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 120;
-    pointer-events: none;
-    opacity: 0;
-    transform: scale(0.985);
-    transition: opacity 0.16s ease, transform 0.16s ease;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .window-drop-overlay {
-      background: rgba(28, 28, 30, 0.78);
-    }
-  }
-
-  .window-drop-overlay.active {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .window-drop-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 26px 34px;
-    border-radius: 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-md);
-    text-align: center;
-  }
-
-  .window-drop-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .window-drop-title {
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--text);
-  }
-
-  .window-drop-sub {
-    font-size: 13px;
-    color: var(--text-secondary);
-  }
-
-  .footer-note {
-    text-align: center;
-    font-size: 11.5px;
-    color: var(--text-tertiary);
-    padding-top: 2px;
-  }
-
-  @media (max-width: 520px) {
-    body { padding: 18px 12px 36px; }
-    .controls { padding: 15px 16px; }
-    .divider { margin: 0 -16px; }
-    .control-row { flex-wrap: wrap; gap: 10px; }
-    .segmented.compact { width: 100%; }
-    .action-buttons { width: 100%; justify-content: flex-end; }
-    .compare-stage { height: 260px; }
-  }
-</style>
-</head>
-<body>
-  <main class="app">
-    <header class="header">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <path d="M21 15l-5-5L5 21"></path>
-          </svg>
-        </div>
-        <h1 class="brand-title">Image Convert</h1>
-      </div>
-    </header>
-
-    <!-- Drop Zone & Queue Card -->
-    <section class="card" aria-label="Image queue">
-      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Add images">
-        <div class="drop-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-        </div>
-        <div class="drop-copy">
-          <div class="drop-title" id="dropTitle">Drop images here or browse</div>
-          <div class="drop-sub" id="dropSub">JPG, PNG, WebP · Processed entirely in your browser</div>
-        </div>
-        <button type="button" class="btn-add-small" id="btnAddMore">+ Add</button>
-      </div>
-      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" multiple hidden />
-      <div id="queue" class="queue" aria-live="polite"></div>
-    </section>
-
-    <!-- Controls Card -->
-    <section class="card controls" aria-label="Conversion settings">
-      <div>
-        <div class="segmented" role="tablist" aria-label="Output format">
-          <button type="button" role="tab" data-format="jpeg" aria-selected="true" class="active">JPG</button>
-          <button type="button" role="tab" data-format="png" aria-selected="false">PNG</button>
-          <button type="button" role="tab" data-format="webp" aria-selected="false">WebP</button>
-        </div>
-      </div>
-
-      <div class="control-row">
-        <div class="control-label-group">
-          <label class="control-label" for="autoToggle">Auto (Recommended)</label>
-          <span class="control-hint" id="autoHint">sRGB · Best file size for each image's resolution</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="autoToggle" checked />
-          <span class="switch-track"></span>
-        </label>
-      </div>
-
-      <div class="slider-block locked" id="sliderBlock">
-        <div class="slider-header">
-          <label class="control-label" for="qualitySlider">Quality</label>
-          <span class="slider-value" id="qualityReadout">Auto</span>
-        </div>
-        <input type="range" id="qualitySlider" class="apple-slider" min="10" max="100" step="1" value="84" disabled />
-      </div>
-
-      <div class="divider"></div>
-
-      <div>
-        <button type="button" class="options-toggle" id="optionsToggle" aria-expanded="false" aria-controls="optionsPanel">
-          <span id="optionsTitle">JPG Options</span>
-          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-
-        <div id="optionsPanel" class="options-panel" hidden>
-          <!-- JPG Settings -->
-          <div class="format-group" data-group="jpeg">
-            <div class="control-row">
-              <div class="control-label-group">
-                <span class="control-label">Transparency Fill</span>
-                <span class="control-hint">Background color for PNG/WebP alpha</span>
-              </div>
-              <div class="swatches">
-                <button type="button" class="swatch active" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
-                <button type="button" class="swatch" data-color="#f2f2f7" style="background:#f2f2f7" aria-label="Light Gray"></button>
-                <button type="button" class="swatch" data-color="#000000" style="background:#000000" aria-label="Black"></button>
-                <input type="color" id="jpgMatteColor" class="color-input" value="#ffffff" aria-label="Custom fill color" />
-              </div>
-            </div>
-            <div class="control-row">
-              <div class="control-label-group">
-                <label class="control-label" for="jpgStripMeta">Strip Metadata</label>
-                <span class="control-hint">Removes EXIF, GPS, and unused headers</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="jpgStripMeta" checked />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-          </div>
-
-          <!-- PNG Settings -->
-          <div class="format-group" data-group="png" hidden>
-            <div class="control-row">
-              <div class="control-label-group">
-                <span class="control-label">Compression Mode</span>
-                <span class="control-hint" id="pngModeHint">Uses smart palette quantization when smaller</span>
-              </div>
-              <div class="segmented compact" id="pngModeSeg" role="radiogroup" aria-label="PNG compression mode">
-                <button type="button" data-value="auto" class="active">Auto</button>
-                <button type="button" data-value="palette">Palette</button>
-                <button type="button" data-value="lossless">Lossless</button>
-              </div>
-            </div>
-            <div class="control-row">
-              <div class="control-label-group">
-                <label class="control-label" for="pngAlpha">Preserve Transparency</label>
-                <span class="control-hint">Off flattens onto white sRGB</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="pngAlpha" checked />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-            <div class="control-row">
-              <div class="control-label-group">
-                <label class="control-label" for="pngStripMeta">Strip Extra Chunks</label>
-                <span class="control-hint">Removes text, timestamp, and unused tags</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="pngStripMeta" checked />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-          </div>
-
-          <!-- WebP Settings -->
-          <div class="format-group" data-group="webp" hidden>
-            <div class="control-row">
-              <div class="control-label-group">
-                <span class="control-label">Encoding Mode</span>
-                <span class="control-hint" id="webpModeHint">Balanced perceptual compression</span>
-              </div>
-              <div class="segmented compact" id="webpModeSeg" role="radiogroup" aria-label="WebP encoding mode">
-                <button type="button" data-value="lossy" class="active">Lossy</button>
-                <button type="button" data-value="lossless">Lossless</button>
-              </div>
-            </div>
-            <div class="control-row">
-              <div class="control-label-group">
-                <label class="control-label" for="webpAlpha">Preserve Transparency</label>
-                <span class="control-hint">Off flattens onto white sRGB</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="webpAlpha" checked />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-            <div class="control-row">
-              <div class="control-label-group">
-                <label class="control-label" for="webpStripMeta">Clean Output</label>
-                <span class="control-hint">Exports clean pixel data without EXIF</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="webpStripMeta" checked />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Action Bar -->
-    <section class="action-bar" aria-label="Batch actions">
-      <div class="summary-text" id="summaryText">No images queued</div>
-      <div class="action-buttons">
-        <button type="button" class="btn btn-secondary" id="btnClear" disabled>Clear</button>
-        <button type="button" class="btn btn-primary" id="btnConvert" disabled>Convert</button>
-        <button type="button" class="btn btn-success" id="btnDownloadAll" hidden>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Download ZIP</span>
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Compare Modal -->
-  <div id="compareModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="compareTitle">
-    <div class="modal">
-      <div class="modal-header">
-        <span class="modal-title" id="compareTitle">Preview</span>
-        <button type="button" class="icon-btn" id="closeCompare" aria-label="Close preview">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="compare-stage" id="compareStage">
-        <img id="compareBefore" alt="Original" />
-        <div class="compare-after-wrap" id="compareAfterWrap">
-          <img id="compareAfter" alt="Converted" />
-        </div>
-        <span class="compare-tag left" id="tagBefore">Original</span>
-        <span class="compare-tag right" id="tagAfter">Converted</span>
-        <div class="compare-divider" id="compareDivider"></div>
-        <div class="compare-knob" id="compareKnob" aria-hidden="true">↔</div>
-      </div>
-      <div class="compare-footer">
-        <span id="compareStats"></span>
-        <span>Drag across image to compare</span>
-      </div>
-    </div>
-  </div>
-
-  <div id="windowDropOverlay" class="window-drop-overlay" aria-hidden="true">
-    <div class="window-drop-card">
-      <div class="window-drop-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-      </div>
-      <div class="window-drop-title">Drop images anywhere to add</div>
-      <div class="window-drop-sub">JPG, PNG, WebP · Processed locally</div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<script>
-(() => {
-  "use strict";
-
-  /* ---------------- State ---------------- */
-  const state = {
-    format: "jpeg", // "jpeg" | "png" | "webp"
-    auto: true,
-    quality: 84,
-    optionsOpen: false,
-    converting: false,
-    webpSupported: true,
-    jpg: { matte: "#ffffff", stripMeta: true },
-    png: { mode: "auto", alpha: true, stripMeta: true },
-    webp: { mode: "lossy", alpha: true, stripMeta: true },
-    items: []
-  };
-
-  let nextId = 1;
-  let toastTimer = null;
-
-  /* ---------------- DOM ---------------- */
-  const $ = (id) => document.getElementById(id);
-  const dropzone = $("dropzone");
-  const dropTitle = $("dropTitle");
-  const dropSub = $("dropSub");
-  const btnAddMore = $("btnAddMore");
-  const fileInput = $("fileInput");
-  const queueEl = $("queue");
-  const autoToggle = $("autoToggle");
-  const autoHint = $("autoHint");
-  const sliderBlock = $("sliderBlock");
-  const qualitySlider = $("qualitySlider");
-  const qualityReadout = $("qualityReadout");
-  const optionsToggle = $("optionsToggle");
-  const optionsTitle = $("optionsTitle");
-  const optionsPanel = $("optionsPanel");
-  const jpgMatteColor = $("jpgMatteColor");
-  const jpgStripMeta = $("jpgStripMeta");
-  const pngModeSeg = $("pngModeSeg");
-  const pngModeHint = $("pngModeHint");
-  const pngAlpha = $("pngAlpha");
-  const pngStripMeta = $("pngStripMeta");
-  const webpModeSeg = $("webpModeSeg");
-  const webpModeHint = $("webpModeHint");
-  const webpAlpha = $("webpAlpha");
-  const webpStripMeta = $("webpStripMeta");
-  const summaryText = $("summaryText");
-  const btnClear = $("btnClear");
-  const btnConvert = $("btnConvert");
-  const btnDownloadAll = $("btnDownloadAll");
-  const toastEl = $("toast");
-  const compareModal = $("compareModal");
-  const compareTitle = $("compareTitle");
-  const compareStage = $("compareStage");
-  const compareBefore = $("compareBefore");
-  const compareAfter = $("compareAfter");
-  const compareAfterWrap = $("compareAfterWrap");
-  const compareDivider = $("compareDivider");
-  const compareKnob = $("compareKnob");
-  const compareStats = $("compareStats");
-  const tagBefore = $("tagBefore");
-  const tagAfter = $("tagAfter");
-  const closeCompare = $("closeCompare");
-
-  /* ---------------- Utilities ---------------- */
-  function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
-  }
-
-  function formatBytes(bytes) {
-    if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  }
-
-  function extForFormat(fmt) {
-    return fmt === "jpeg" ? "jpg" : fmt;
-  }
-
-  function mimeForFormat(fmt) {
-    return `image/${fmt}`;
-  }
-
-  function labelForFormat(fmt) {
-    return fmt === "jpeg" ? "JPG" : fmt === "png" ? "PNG" : "WebP";
-  }
-
-  function baseName(name) {
-    const idx = name.lastIndexOf(".");
-    return idx > 0 ? name.slice(0, idx) : name;
-  }
-
-  function downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
-
-  function updateSliderTrack() {
-    const min = Number(qualitySlider.min);
-    const max = Number(qualitySlider.max);
-    const pct = ((Number(qualitySlider.value) - min) / (max - min)) * 100;
-    const fill = state.auto || qualitySlider.disabled ? "var(--border-strong)" : "var(--accent)";
-    qualitySlider.style.background = `linear-gradient(to right, ${fill} 0%, ${fill} ${pct}%, var(--surface-subtle) ${pct}%, var(--surface-subtle) 100%)`;
-  }
-
-  function checkWebPSupport() {
-    try {
-      const c = document.createElement("canvas");
-      c.width = 2;
-      c.height = 2;
-      return c.toDataURL("image/webp").startsWith("data:image/webp");
-    } catch {
-      return false;
-    }
-  }
-
-  /* ---------------- CRC-32 (shared for PNG & ZIP) ---------------- */
-  const CRC_TABLE = (() => {
-    const t = new Uint32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let c = i;
-      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-      t[i] = c >>> 0;
-    }
-    return t;
-  })();
-
-  function crc32(bytes, start = 0, end = bytes.length) {
-    let c = 0xffffffff;
-    for (let i = start; i < end; i++) {
-      c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-    }
-    return (c ^ 0xffffffff) >>> 0;
-  }
-
-  /* ---------------- JPEG Metadata Stripper ---------------- */
-  function stripJpegMetadata(arrayBuffer) {
-    const data = new Uint8Array(arrayBuffer);
-    if (data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8) return data;
-
-    const parts = [data.subarray(0, 2)]; // SOI
-    let offset = 2;
-    while (offset + 1 < data.length) {
-      if (data[offset] !== 0xff) return data; // unexpected stream
-      let markerOffset = offset;
-      while (markerOffset < data.length && data[markerOffset] === 0xff) markerOffset++;
-      if (markerOffset >= data.length) break;
-      const marker = data[markerOffset];
-
-      // Start of Scan -> keep remainder verbatim (compressed image data + EOI)
-      if (marker === 0xda) {
-        parts.push(data.subarray(offset));
-        break;
-      }
-      // EOI
-      if (marker === 0xd9) {
-        parts.push(data.subarray(offset, markerOffset + 1));
-        break;
-      }
-      // Standalone markers (TEM, RST0-RST7)
-      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-        parts.push(data.subarray(offset, markerOffset + 1));
-        offset = markerOffset + 1;
-        continue;
-      }
-
-      if (markerOffset + 2 >= data.length) return data;
-      const len = (data[markerOffset + 1] << 8) | data[markerOffset + 2];
-      const next = markerOffset + 1 + len;
-      if (next > data.length || len < 2) return data;
-
-      // Strip APP1..APP15 (EXIF/XMP/ICC/IPTC) and COM comments; keep APP0 (JFIF)
-      const isDroppable = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
-      if (!isDroppable) {
-        parts.push(data.subarray(offset, next));
-      }
-      offset = next;
-    }
-
-    let total = 0;
-    for (const p of parts) total += p.length;
-    const out = new Uint8Array(total);
-    let pos = 0;
-    for (const p of parts) {
-      out.set(p, pos);
-      pos += p.length;
-    }
-    return out;
-  }
-
-  /* ---------------- PNG Extra Chunk Stripper ---------------- */
-  function stripPngChunks(arrayBuffer) {
-    const data = new Uint8Array(arrayBuffer);
-    const sig = [137, 80, 78, 71, 13, 10, 26, 10];
-    if (data.length < 8) return data;
-    for (let i = 0; i < 8; i++) if (data[i] !== sig[i]) return data;
-
-    const keepTypes = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS"]);
-    const parts = [data.subarray(0, 8)];
-    let offset = 8;
-    while (offset + 12 <= data.length) {
-      const len = ((data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3]) >>> 0;
-      const type = String.fromCharCode(data[offset + 4], data[offset + 5], data[offset + 6], data[offset + 7]);
-      const chunkEnd = offset + 12 + len;
-      if (chunkEnd > data.length) return data;
-      if (keepTypes.has(type)) parts.push(data.subarray(offset, chunkEnd));
-      offset = chunkEnd;
-      if (type === "IEND") break;
-    }
-
-    let total = 0;
-    for (const p of parts) total += p.length;
-    const out = new Uint8Array(total);
-    let pos = 0;
-    for (const p of parts) {
-      out.set(p, pos);
-      pos += p.length;
-    }
-    return out;
-  }
-
-  /* ---------------- PNG Smart Palette Quantizer (Median-Cut) ---------------- */
-  async function deflateBytes(input) {
-    if (typeof CompressionStream === "undefined") return null;
-    const cs = new CompressionStream("deflate");
-    const writer = cs.writable.getWriter();
-    writer.write(input);
-    writer.close();
-    const res = new Response(cs.readable);
-    return new Uint8Array(await res.arrayBuffer());
-  }
-
-  function makePngChunk(typeStr, data) {
-    const out = new Uint8Array(12 + data.length);
-    const dv = new DataView(out.buffer);
-    dv.setUint32(0, data.length, false);
-    for (let i = 0; i < 4; i++) out[4 + i] = typeStr.charCodeAt(i);
-    out.set(data, 8);
-    const c = crc32(out, 4, 8 + data.length);
-    dv.setUint32(8 + data.length, c, false);
-    return out;
-  }
-
-  function medianCutPalette(imageData, maxColors, keepAlpha) {
-    const px = imageData.data;
-    const totalPixels = imageData.width * imageData.height;
-    const stride = totalPixels > 250000 ? Math.max(1, Math.floor(totalPixels / 120000)) : 1;
-
-    const samples = [];
-    let hasTransparency = false;
-    for (let i = 0; i < totalPixels; i += stride) {
-      const idx = i * 4;
-      const a = px[idx + 3];
-      if (keepAlpha && a < 128) {
-        hasTransparency = true;
-        continue;
-      }
-      samples.push([px[idx], px[idx + 1], px[idx + 2]]);
-    }
-
-    const paletteSlots = hasTransparency ? Math.max(2, maxColors - 1) : Math.max(2, maxColors);
-    let boxes = samples.length ? [samples] : [[[255, 255, 255]]];
-
-    while (boxes.length < paletteSlots) {
-      let bestIdx = -1;
-      let bestRange = -1;
-      let bestChannel = 0;
-
-      for (let i = 0; i < boxes.length; i++) {
-        const box = boxes[i];
-        if (box.length < 2) continue;
-        let rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
-        for (let j = 0; j < box.length; j++) {
-          const [r, g, b] = box[j];
-          if (r < rMin) rMin = r; if (r > rMax) rMax = r;
-          if (g < gMin) gMin = g; if (g > gMax) gMax = g;
-          if (b < bMin) bMin = b; if (b > bMax) bMax = b;
-        }
-        const rr = rMax - rMin, gr = gMax - gMin, br = bMax - bMin;
-        const maxR = Math.max(rr, gr, br);
-        if (maxR > bestRange) {
-          bestRange = maxR;
-          bestIdx = i;
-          bestChannel = rr >= gr && rr >= br ? 0 : (gr >= br ? 1 : 2);
-        }
-      }
-
-      if (bestIdx === -1 || bestRange <= 1) break;
-      const target = boxes.splice(bestIdx, 1)[0];
-      target.sort((a, b) => a[bestChannel] - b[bestChannel]);
-      const mid = target.length >> 1;
-      boxes.push(target.slice(0, mid), target.slice(mid));
-    }
-
-    const palette = [];
-    if (hasTransparency) palette.push([0, 0, 0]);
-    for (const box of boxes) {
-      let r = 0, g = 0, b = 0;
-      for (let j = 0; j < box.length; j++) {
-        r += box[j][0]; g += box[j][1]; b += box[j][2];
-      }
-      const n = box.length || 1;
-      palette.push([Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
-    }
-
-    return { palette, hasTransparency };
-  }
-
-  async function encodeIndexedPng(imageData, maxColors, keepAlpha) {
-    if (typeof CompressionStream === "undefined") return null;
-    const { width, height, data } = imageData;
-    const { palette, hasTransparency } = medianCutPalette(imageData, maxColors, keepAlpha);
-    const startIdx = hasTransparency ? 1 : 0;
-
-    // Build fast nearest-color cache keyed by quantized 5-5-5 RGB
-    const cache = new Int16Array(32768);
-    cache.fill(-1);
-
-    function nearestIndex(r, g, b) {
-      const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-      const cached = cache[key];
-      if (cached !== -1) return cached;
-      let best = startIdx;
-      let bestDist = Infinity;
-      for (let i = startIdx; i < palette.length; i++) {
-        const pr = palette[i][0], pg = palette[i][1], pb = palette[i][2];
-        const dr = r - pr, dg = g - pg, db = b - pb;
-        const dist = dr * dr * 30 + dg * dg * 59 + db * db * 11;
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = i;
-          if (dist === 0) break;
-        }
-      }
-      cache[key] = best;
-      return best;
-    }
-
-    const rowSize = 1 + width;
-    const raw = new Uint8Array(rowSize * height);
-    for (let y = 0; y < height; y++) {
-      const rOff = y * rowSize;
-      raw[rOff] = 0; // filter None
-      for (let x = 0; x < width; x++) {
-        const pOff = (y * width + x) * 4;
-        if (hasTransparency && data[pOff + 3] < 128) {
-          raw[rOff + 1 + x] = 0;
-        } else {
-          raw[rOff + 1 + x] = nearestIndex(data[pOff], data[pOff + 1], data[pOff + 2]);
-        }
-      }
-    }
-
-    const compressed = await deflateBytes(raw);
-    if (!compressed) return null;
-
-    const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-    const ihdrData = new Uint8Array(13);
-    const dv = new DataView(ihdrData.buffer);
-    dv.setUint32(0, width, false);
-    dv.setUint32(4, height, false);
-    ihdrData[8] = 8; // bit depth
-    ihdrData[9] = 3; // indexed-color
-    ihdrData[10] = 0;
-    ihdrData[11] = 0;
-    ihdrData[12] = 0;
-
-    const plteData = new Uint8Array(palette.length * 3);
-    for (let i = 0; i < palette.length; i++) {
-      plteData[i * 3] = palette[i][0];
-      plteData[i * 3 + 1] = palette[i][1];
-      plteData[i * 3 + 2] = palette[i][2];
-    }
-
-    const chunks = [
-      sig,
-      makePngChunk("IHDR", ihdrData),
-      makePngChunk("PLTE", plteData)
-    ];
-    if (hasTransparency) {
-      chunks.push(makePngChunk("tRNS", new Uint8Array([0])));
-    }
-    chunks.push(makePngChunk("IDAT", compressed));
-    chunks.push(makePngChunk("IEND", new Uint8Array(0)));
-
-    let total = 0;
-    for (const c of chunks) total += c.length;
-    const out = new Uint8Array(total);
-    let pos = 0;
-    for (const c of chunks) {
-      out.set(c, pos);
-      pos += c.length;
-    }
-    return new Blob([out], { type: "image/png" });
-  }
-
-  /* ---------------- Canvas Encoding Helpers ---------------- */
-  async function canvasToBlob(canvas, type, quality) {
-    if (typeof OffscreenCanvas !== "undefined" && canvas instanceof OffscreenCanvas) {
-      return canvas.convertToBlob({ type, quality });
-    }
-    return new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error("Canvas encoding failed"));
-      }, type, quality);
-    });
-  }
-
-  function createWorkingCanvas(width, height) {
-    if (typeof OffscreenCanvas !== "undefined") {
-      return new OffscreenCanvas(width, height);
-    }
-    const c = document.createElement("canvas");
-    c.width = width;
-    c.height = height;
-    return c;
-  }
-
-  async function decodeFile(file) {
-    if (typeof createImageBitmap === "function") {
-      try {
-        return await createImageBitmap(file, { colorSpaceConversion: "default" });
-      } catch {
-        // Fallback to Image element
-      }
-    }
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Unable to decode image"));
-      };
-      img.src = url;
-    });
-  }
-
-  /* ---------------- Core Per-File Optimizer ---------------- */
-  function computeAutoQuality(width, height, format) {
-    const mp = (width * height) / 1_000_000;
-    if (format === "jpeg") {
-      if (mp >= 12) return 76;
-      if (mp >= 6) return 79;
-      if (mp >= 2) return 82;
-      if (mp >= 0.5) return 85;
-      return 88;
-    }
-    if (format === "webp") {
-      if (mp >= 12) return 75;
-      if (mp >= 6) return 78;
-      if (mp >= 2) return 81;
-      if (mp >= 0.5) return 84;
-      return 88;
-    }
-    // PNG palette target color count mapped cleanly from slider scale
-    if (mp >= 4) return 80;
-    return 86;
-  }
-
-  function maxColorsFromQuality(q) {
-    // 10..100 -> 16..256 colors
-    const t = Math.max(0, Math.min(1, (q - 10) / 90));
-    return Math.round(16 + t * 240);
-  }
-
-  async function convertItem(item) {
-    const bmp = await decodeFile(item.file);
-    const width = bmp.width;
-    const height = bmp.height;
-    item.width = width;
-    item.height = height;
-
-    const canvas = createWorkingCanvas(width, height);
-    const ctx = canvas.getContext("2d", { alpha: true, willReadFrequently: state.format === "png" });
-
-    const fmt = state.format;
-    const wantsOpaque =
-      fmt === "jpeg" ||
-      (fmt === "png" && !state.png.alpha) ||
-      (fmt === "webp" && !state.webp.alpha);
-
-    if (wantsOpaque) {
-      ctx.fillStyle = fmt === "jpeg" ? state.jpg.matte : "#ffffff";
-      ctx.fillRect(0, 0, width, height);
-    }
-    ctx.drawImage(bmp, 0, 0, width, height);
-    if (typeof bmp.close === "function") bmp.close();
-
-    const sameMime = item.file.type === mimeForFormat(fmt);
-    let outBlob = null;
-    let usedQuality = null;
-    let note = "";
-
-    if (fmt === "jpeg") {
-      const targetQ = state.auto ? computeAutoQuality(width, height, "jpeg") : state.quality;
-      usedQuality = targetQ;
-
-      let candidate = await canvasToBlob(canvas, "image/jpeg", targetQ / 100);
-      if (state.jpg.stripMeta) {
-        const stripped = stripJpegMetadata(await candidate.arrayBuffer());
-        candidate = new Blob([stripped], { type: "image/jpeg" });
-      }
-
-      // Auto adaptive floor check: if same-format and heavier than original, step down gently within safe visual floor
-      if (state.auto && sameMime && candidate.size > item.file.size) {
-        const floor = 72;
-        let q = targetQ - 4;
-        while (q >= floor) {
-          let test = await canvasToBlob(canvas, "image/jpeg", q / 100);
-          if (state.jpg.stripMeta) {
-            test = new Blob([stripJpegMetadata(await test.arrayBuffer())], { type: "image/jpeg" });
-          }
-          if (test.size < candidate.size) {
-            candidate = test;
-            usedQuality = q;
-          }
-          if (candidate.size <= item.file.size) break;
-          q -= 4;
-        }
-      }
-
-      if (state.auto && sameMime && candidate.size >= item.file.size) {
-        outBlob = item.file;
-        note = "Kept optimal";
-      } else {
-        outBlob = candidate;
-      }
-    } else if (fmt === "png") {
-      let lossless = await canvasToBlob(canvas, "image/png");
-      if (state.png.stripMeta) {
-        lossless = new Blob([stripPngChunks(await lossless.arrayBuffer())], { type: "image/png" });
-      }
-      outBlob = lossless;
-
-      const q = state.auto ? computeAutoQuality(width, height, "png") : state.quality;
-      const shouldTryPalette =
-        state.png.mode === "palette" ||
-        (state.png.mode === "auto" && (state.auto || q < 100));
-
-      if (shouldTryPalette && width * height <= 16_000_000) {
-        const maxColors = state.auto ? 256 : maxColorsFromQuality(q);
-        const imgData = ctx.getImageData(0, 0, width, height);
-        const indexed = await encodeIndexedPng(imgData, maxColors, state.png.alpha);
-        if (indexed && indexed.size < outBlob.size) {
-          outBlob = indexed;
-          usedQuality = maxColors;
-          note = `${maxColors} colors`;
-        } else {
-          note = "Lossless";
-        }
-      } else {
-        note = "Lossless";
-      }
-
-      if (state.auto && sameMime && outBlob.size >= item.file.size) {
-        outBlob = item.file;
-        note = "Kept optimal";
-      }
-    } else if (fmt === "webp") {
-      if (!state.webpSupported) {
-        throw new Error("WebP export not supported by this browser");
-      }
-      if (state.webp.mode === "lossless") {
-        outBlob = await canvasToBlob(canvas, "image/webp", 1);
-        note = "Lossless";
-      } else {
-        const targetQ = state.auto ? computeAutoQuality(width, height, "webp") : state.quality;
-        usedQuality = targetQ;
-        let candidate = await canvasToBlob(canvas, "image/webp", targetQ / 100);
-
-        if (state.auto && sameMime && candidate.size > item.file.size) {
-          const floor = 74;
-          let q = targetQ - 4;
-          while (q >= floor) {
-            const test = await canvasToBlob(canvas, "image/webp", q / 100);
-            if (test.size < candidate.size) {
-              candidate = test;
-              usedQuality = q;
-            }
-            if (candidate.size <= item.file.size) break;
-            q -= 4;
-          }
-        }
-        outBlob = candidate;
-      }
-
-      if (state.auto && sameMime && outBlob.size >= item.file.size) {
-        outBlob = item.file;
-        note = "Kept optimal";
-      }
-    }
-
-    if (item.outUrl) URL.revokeObjectURL(item.outUrl);
-    item.outBlob = outBlob;
-    item.outUrl = URL.createObjectURL(outBlob);
-    item.outName = `${baseName(item.file.name)}.${extForFormat(fmt)}`;
-    item.usedQuality = usedQuality;
-    item.outNote = note;
-    item.status = "done";
-  }
-
-  /* ---------------- Pure-JS Stored ZIP Builder ---------------- */
-  function buildZipBlob(entries) {
-    const encoder = new TextEncoder();
-    const localParts = [];
-    const centralParts = [];
-    const seenNames = new Map();
-    let offset = 0;
-
-    for (const entry of entries) {
-      let name = entry.name;
-      const count = seenNames.get(name) || 0;
-      seenNames.set(name, count + 1);
-      if (count > 0) {
-        const dot = name.lastIndexOf(".");
-        name = dot > 0 ? `${name.slice(0, dot)} (${count})${name.slice(dot)}` : `${name} (${count})`;
-      }
-
-      const nameBytes = encoder.encode(name);
-      const data = entry.bytes;
-      const crc = crc32(data);
-
-      // Local File Header (30 + nameLen)
-      const lh = new Uint8Array(30 + nameBytes.length);
-      const ldv = new DataView(lh.buffer);
-      ldv.setUint32(0, 0x04034b50, true);
-      ldv.setUint16(4, 20, true); // version needed
-      ldv.setUint16(6, 0x0800, true); // UTF-8
-      ldv.setUint16(8, 0, true); // STORE (uncompressed)
-      ldv.setUint16(10, 0, true);
-      ldv.setUint16(12, 0, true);
-      ldv.setUint32(14, crc, true);
-      ldv.setUint32(18, data.length, true);
-      ldv.setUint32(22, data.length, true);
-      ldv.setUint16(26, nameBytes.length, true);
-      ldv.setUint16(28, 0, true);
-      lh.set(nameBytes, 30);
-
-      localParts.push(lh, data);
-
-      // Central Directory Header (46 + nameLen)
-      const cd = new Uint8Array(46 + nameBytes.length);
-      const cdv = new DataView(cd.buffer);
-      cdv.setUint32(0, 0x02014b50, true);
-      cdv.setUint16(4, 20, true);
-      cdv.setUint16(6, 20, true);
-      cdv.setUint16(8, 0x0800, true);
-      cdv.setUint16(10, 0, true);
-      cdv.setUint16(12, 0, true);
-      cdv.setUint16(14, 0, true);
-      cdv.setUint32(16, crc, true);
-      cdv.setUint32(20, data.length, true);
-      cdv.setUint32(24, data.length, true);
-      cdv.setUint16(28, nameBytes.length, true);
-      cdv.setUint16(30, 0, true);
-      cdv.setUint16(32, 0, true);
-      cdv.setUint16(34, 0, true);
-      cdv.setUint16(36, 0, true);
-      cdv.setUint32(38, 0, true);
-      cdv.setUint32(42, offset, true);
-      cd.set(nameBytes, 46);
-
-      centralParts.push(cd);
-      offset += lh.length + data.length;
-    }
-
-    let cdSize = 0;
-    for (const c of centralParts) cdSize += c.length;
-
-    const eocd = new Uint8Array(22);
-    const edv = new DataView(eocd.buffer);
-    edv.setUint32(0, 0x06054b50, true);
-    edv.setUint16(4, 0, true);
-    edv.setUint16(6, 0, true);
-    edv.setUint16(8, entries.length, true);
-    edv.setUint16(10, entries.length, true);
-    edv.setUint32(12, cdSize, true);
-    edv.setUint32(16, offset, true);
-    edv.setUint16(20, 0, true);
-
-    return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
-  }
-
-  /* ---------------- UI Rendering ---------------- */
-  function syncControlsUI() {
-    // Format tabs
-    document.querySelectorAll('.segmented[aria-label="Output format"] button').forEach((btn) => {
-      const active = btn.dataset.format === state.format;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", String(active));
-    });
-
-    // Options panel title & visible group
-    optionsTitle.textContent = `${labelForFormat(state.format)} Options`;
-    document.querySelectorAll(".format-group").forEach((grp) => {
-      grp.hidden = grp.dataset.group !== state.format;
-    });
-
-    // Slider state
-    const isPngLossless = state.format === "png" && state.png.mode === "lossless";
-    const isWebpLossless = state.format === "webp" && state.webp.mode === "lossless";
-    const disableSlider = state.auto || isPngLossless || isWebpLossless;
-
-    sliderBlock.classList.toggle("locked", disableSlider);
-    qualitySlider.disabled = disableSlider;
-
-    if (isPngLossless || isWebpLossless) {
-      qualityReadout.textContent = "Lossless";
-    } else if (state.auto) {
-      qualityReadout.textContent = "Auto";
-    } else if (state.format === "png") {
-      qualityReadout.textContent = `${state.quality}% (${maxColorsFromQuality(state.quality)} colors)`;
-    } else {
-      qualityReadout.textContent = `${state.quality}%`;
-    }
-
-    autoHint.textContent = state.auto
-      ? "sRGB · Best file size for each image's resolution"
-      : "Manual quality control enabled";
-
-    pngModeHint.textContent =
-      state.png.mode === "lossless"
-        ? "Bit-exact lossless PNG output"
-        : state.png.mode === "palette"
-        ? "Quantizes palette for smallest graphic files"
-        : "Uses smart palette quantization when smaller";
-
-    webpModeHint.textContent =
-      state.webp.mode === "lossless"
-        ? "Bit-exact lossless WebP output"
-        : "Balanced perceptual compression";
-
-    updateSliderTrack();
-  }
-
-  function markPendingOnSettingsChange() {
-    for (const item of state.items) {
-      if (item.status === "done" || item.status === "error") {
-        item.status = "pending";
-        item.error = "";
-      }
-    }
-    renderQueue();
-  }
-
-  function renderQueue() {
-    const hasItems = state.items.length > 0;
-    dropzone.classList.toggle("compact", hasItems);
-    dropTitle.textContent = hasItems ? `${state.items.length} image${state.items.length === 1 ? "" : "s"} in queue` : "Drop images here or browse";
-    dropSub.textContent = hasItems ? "Drop more files to add to batch" : "JPG, PNG, WebP · Processed entirely in your browser";
-
-    queueEl.innerHTML = "";
-    const frag = document.createDocumentFragment();
-
-    for (const item of state.items) {
-      const row = document.createElement("div");
-      row.className = "file-row";
-
-      const thumbBtn = document.createElement("button");
-      thumbBtn.type = "button";
-      thumbBtn.className = "thumb-btn";
-      thumbBtn.title = item.status === "done" ? "Click to compare before & after" : item.file.name;
-      const img = document.createElement("img");
-      img.src = item.status === "done" && item.outUrl ? item.outUrl : item.previewUrl;
-      img.alt = item.file.name;
-      thumbBtn.appendChild(img);
-      if (item.status === "done") {
-        thumbBtn.addEventListener("click", () => openCompare(item));
-      }
-
-      const info = document.createElement("div");
-      info.className = "file-info";
-      const name = document.createElement("div");
-      name.className = "file-name";
-      name.textContent = item.file.name;
-
-      const meta = document.createElement("div");
-      meta.className = "file-meta";
-      const dim = item.width && item.height ? `${item.width}×${item.height} · ` : "";
-
-      if (item.status === "done" && item.outBlob) {
-        const diff = item.file.size - item.outBlob.size;
-        const pct = item.file.size > 0 ? Math.round((diff / item.file.size) * 100) : 0;
-        const span = document.createElement("span");
-        span.textContent = `${dim}${formatBytes(item.file.size)} → ${formatBytes(item.outBlob.size)}`;
-        meta.appendChild(span);
-
-        if (pct > 0) {
-          const badge = document.createElement("span");
-          badge.className = "badge-save";
-          badge.textContent = `-${pct}%`;
-          meta.appendChild(badge);
-        }
-        if (item.outNote) {
-          const note = document.createElement("span");
-          note.className = "badge-note";
-          note.textContent = item.outNote;
-          meta.appendChild(note);
-        } else if (state.auto && item.usedQuality !== null) {
-          const note = document.createElement("span");
-          note.className = "badge-note";
-          note.textContent = `Q${item.usedQuality}`;
-          meta.appendChild(note);
-        }
-      } else if (item.status === "processing") {
-        meta.textContent = `${dim}${formatBytes(item.file.size)} · Optimizing…`;
-      } else if (item.status === "error") {
-        const span = document.createElement("span");
-        span.textContent = `${formatBytes(item.file.size)}`;
-        meta.appendChild(span);
-        const badge = document.createElement("span");
-        badge.className = "badge-err";
-        badge.textContent = item.error || "Failed";
-        meta.appendChild(badge);
-      } else {
-        meta.textContent = `${dim}${formatBytes(item.file.size)} · Ready for ${labelForFormat(state.format)}`;
-      }
-
-      info.append(name, meta);
-
-      const actions = document.createElement("div");
-      actions.className = "row-actions";
-
-      if (item.status === "processing") {
-        const sp = document.createElement("div");
-        sp.className = "spinner";
-        actions.appendChild(sp);
-      } else if (item.status === "done" && item.outBlob) {
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "icon-btn primary";
-        dlBtn.title = `Download ${item.outName}`;
-        dlBtn.setAttribute("aria-label", `Download ${item.outName}`);
-        dlBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-        dlBtn.addEventListener("click", () => downloadBlob(item.outBlob, item.outName));
-        actions.appendChild(dlBtn);
-      }
-
-      const rmBtn = document.createElement("button");
-      rmBtn.type = "button";
-      rmBtn.className = "icon-btn";
-      rmBtn.title = "Remove";
-      rmBtn.setAttribute("aria-label", `Remove ${item.file.name}`);
-      rmBtn.disabled = state.converting;
-      rmBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-      rmBtn.addEventListener("click", () => removeItem(item.id));
-      actions.appendChild(rmBtn);
-
-      row.append(thumbBtn, info, actions);
-      frag.appendChild(row);
-    }
-
-    queueEl.appendChild(frag);
-    updateActionBar();
-  }
-
-  function updateActionBar() {
-    const total = state.items.length;
-    const doneItems = state.items.filter((i) => i.status === "done" && i.outBlob);
-    const pendingCount = state.items.filter((i) => i.status === "pending").length;
-
-    btnClear.disabled = total === 0 || state.converting;
-    btnConvert.disabled = total === 0 || state.converting;
-
-    if (total === 0) {
-      summaryText.textContent = "No images queued";
-      btnConvert.hidden = false;
-      btnConvert.textContent = "Convert";
-      btnDownloadAll.hidden = true;
-      return;
-    }
-
-    if (state.converting) {
-      summaryText.innerHTML = `Converting <strong>${doneItems.length}/${total}</strong>…`;
-      btnConvert.hidden = false;
-      btnConvert.textContent = "Converting…";
-      btnDownloadAll.hidden = true;
-      return;
-    }
-
-    if (doneItems.length === total && pendingCount === 0) {
-      const origTotal = doneItems.reduce((s, i) => s + i.file.size, 0);
-      const outTotal = doneItems.reduce((s, i) => s + i.outBlob.size, 0);
-      const saved = origTotal - outTotal;
-      const pct = origTotal > 0 ? Math.round((saved / origTotal) * 100) : 0;
-      const savedStr = saved > 0 ? ` · Saved ${formatBytes(saved)} (${pct}%)` : "";
-      summaryText.innerHTML = `<strong>${formatBytes(origTotal)} → ${formatBytes(outTotal)}</strong>${savedStr}`;
-      btnConvert.hidden = true;
-      btnDownloadAll.hidden = false;
-      btnDownloadAll.querySelector("span").textContent = doneItems.length === 1 ? "Download File" : "Download ZIP";
-    } else {
-      const origTotal = state.items.reduce((s, i) => s + i.file.size, 0);
-      summaryText.innerHTML = `<strong>${total}</strong> file${total === 1 ? "" : "s"} · ${formatBytes(origTotal)}`;
-      btnConvert.hidden = false;
-      btnConvert.textContent = pendingCount < total && doneItems.length > 0 ? "Re-convert All" : "Convert";
-      btnDownloadAll.hidden = true;
-    }
-  }
-
-  /* ---------------- Actions ---------------- */
-  function addFiles(fileList) {
-    const incoming = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
-    if (!incoming.length) {
-      showToast("Please select valid image files");
-      return;
-    }
-    for (const file of incoming) {
-      const item = {
-        id: nextId++,
-        file,
-        previewUrl: URL.createObjectURL(file),
-        outUrl: null,
-        outBlob: null,
-        outName: "",
-        outNote: "",
-        usedQuality: null,
-        width: 0,
-        height: 0,
-        status: "pending",
-        error: ""
-      };
-      state.items.push(item);
-      // Load dimensions quietly
-      decodeFile(file)
-        .then((bmp) => {
-          item.width = bmp.width;
-          item.height = bmp.height;
-          if (typeof bmp.close === "function") bmp.close();
-          renderQueue();
-        })
-        .catch(() => {});
-    }
-    renderQueue();
-  }
-
-  function removeItem(id) {
-    const idx = state.items.findIndex((i) => i.id === id);
-    if (idx === -1) return;
-    const [removed] = state.items.splice(idx, 1);
-    if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
-    if (removed.outUrl) URL.revokeObjectURL(removed.outUrl);
-    renderQueue();
-  }
-
-  function clearAll() {
-    for (const item of state.items) {
-      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-      if (item.outUrl) URL.revokeObjectURL(item.outUrl);
-    }
-    state.items = [];
-    fileInput.value = "";
-    renderQueue();
-  }
-
-  async function runBatchConversion() {
-    if (state.converting || !state.items.length) return;
-    state.converting = true;
-    renderQueue();
-
-    let failed = 0;
-    for (const item of state.items) {
-      item.status = "processing";
-      item.error = "";
-      renderQueue();
-      // Yield to browser paint so UI stays silky smooth
-      await new Promise((r) => setTimeout(r, 12));
-      try {
-        await convertItem(item);
-      } catch (err) {
-        item.status = "error";
-        item.error = err && err.message ? err.message : "Failed";
-        failed++;
-      }
-      renderQueue();
-    }
-
-    state.converting = false;
-    renderQueue();
-    if (failed === 0) {
-      showToast(`Converted ${state.items.length} image${state.items.length === 1 ? "" : "s"} locally`);
-    } else {
-      showToast(`Done with ${failed} error${failed === 1 ? "" : "s"}`);
-    }
-  }
-
-  async function downloadAll() {
-    const doneItems = state.items.filter((i) => i.status === "done" && i.outBlob);
-    if (!doneItems.length) return;
-
-    if (doneItems.length === 1) {
-      downloadBlob(doneItems[0].outBlob, doneItems[0].outName);
-      return;
-    }
-
-    btnDownloadAll.disabled = true;
-    try {
-      const entries = [];
-      for (const item of doneItems) {
-        entries.push({
-          name: item.outName,
-          bytes: new Uint8Array(await item.outBlob.arrayBuffer())
-        });
-      }
-      const zip = buildZipBlob(entries);
-      downloadBlob(zip, `converted-${extForFormat(state.format)}.zip`);
-      showToast("ZIP downloaded");
-    } catch {
-      showToast("Could not create ZIP");
-    } finally {
-      btnDownloadAll.disabled = false;
-    }
-  }
-
-  /* ---------------- Compare Modal ---------------- */
-  function setComparePos(ratio) {
-    const clamped = Math.max(0.02, Math.min(0.98, ratio));
-    const pct = clamped * 100;
-    compareAfterWrap.style.clipPath = `inset(0 0 0 ${pct}%)`;
-    compareDivider.style.left = `${pct}%`;
-    compareKnob.style.left = `${pct}%`;
-  }
-
-  function openCompare(item) {
-    compareTitle.textContent = item.file.name;
-    compareBefore.src = item.previewUrl;
-    compareAfter.src = item.outUrl;
-    tagBefore.textContent = `Original · ${formatBytes(item.file.size)}`;
-    tagAfter.textContent = `${labelForFormat(state.format)} · ${formatBytes(item.outBlob.size)}`;
-    const diff = item.file.size - item.outBlob.size;
-    const pct = item.file.size > 0 ? Math.round((diff / item.file.size) * 100) : 0;
-    compareStats.textContent = `${item.width}×${item.height} px · ${pct > 0 ? `Saved ${pct}%` : "Same or optimal size"}`;
-    setComparePos(0.5);
-    compareModal.hidden = false;
-  }
-
-  function closeCompareModal() {
-    compareModal.hidden = true;
-  }
-
-  let draggingCompare = false;
-  function updateCompareFromEvent(e) {
-    const rect = compareStage.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    setComparePos((clientX - rect.left) / rect.width);
-  }
-  compareStage.addEventListener("pointerdown", (e) => {
-    draggingCompare = true;
-    compareStage.setPointerCapture(e.pointerId);
-    updateCompareFromEvent(e);
-  });
-  compareStage.addEventListener("pointermove", (e) => {
-    if (draggingCompare) updateCompareFromEvent(e);
-  });
-  compareStage.addEventListener("pointerup", () => { draggingCompare = false; });
-  compareStage.addEventListener("pointercancel", () => { draggingCompare = false; });
-  closeCompare.addEventListener("click", closeCompareModal);
-  compareModal.addEventListener("click", (e) => {
-    if (e.target === compareModal) closeCompareModal();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !compareModal.hidden) closeCompareModal();
-  });
-
-  /* ---------------- Event Wiring ---------------- */
-  dropzone.addEventListener("click", (e) => {
-    if (e.target.closest("#btnAddMore")) {
-      fileInput.click();
-      return;
-    }
-    fileInput.click();
-  });
-  dropzone.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      fileInput.click();
-    }
-  });
-  fileInput.addEventListener("change", (e) => {
-    addFiles(e.target.files);
-    fileInput.value = "";
-  });
-
-  ["dragenter", "dragover"].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragover");
-    });
-  });
-  ["dragleave", "drop"].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-    });
-  });
-  dropzone.addEventListener("drop", (e) => {
-    e.stopPropagation();
-    hideWindowOverlay();
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-      addFiles(e.dataTransfer.files);
-    }
-  });
-
-  // Full-window drag and drop with subtle overlay (prevents browser navigating away)
-  const windowDropOverlay = $("windowDropOverlay");
-  let windowDragDepth = 0;
-
-  function hasDraggedFiles(e) {
-    const dt = e.dataTransfer;
-    if (!dt || !dt.types) return false;
-    return Array.from(dt.types).includes("Files");
-  }
-
-  function hideWindowOverlay() {
-    windowDragDepth = 0;
-    windowDropOverlay.classList.remove("active");
-    dropzone.classList.remove("dragover");
-  }
-
-  window.addEventListener("dragenter", (e) => {
-    if (!hasDraggedFiles(e)) return;
-    e.preventDefault();
-    windowDragDepth++;
-    windowDropOverlay.classList.add("active");
-  });
-
-  window.addEventListener("dragover", (e) => {
-    if (!hasDraggedFiles(e)) return;
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-    windowDropOverlay.classList.add("active");
-  });
-
-  window.addEventListener("dragleave", (e) => {
-    if (!hasDraggedFiles(e)) return;
-    windowDragDepth = Math.max(0, windowDragDepth - 1);
-    if (windowDragDepth === 0) {
-      windowDropOverlay.classList.remove("active");
-    }
-  });
-
-  window.addEventListener("drop", (e) => {
-    if (!hasDraggedFiles(e)) return;
-    e.preventDefault();
-    hideWindowOverlay();
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-      addFiles(e.dataTransfer.files);
-    }
-  });
-
-  window.addEventListener("blur", hideWindowOverlay);
-
-  // Format tabs
-  document.querySelectorAll('.segmented[aria-label="Output format"] button').forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (state.format === btn.dataset.format) return;
-      state.format = btn.dataset.format;
-      syncControlsUI();
-      markPendingOnSettingsChange();
-    });
-  });
-
-  // Auto toggle
-  autoToggle.addEventListener("change", () => {
-    state.auto = autoToggle.checked;
-    syncControlsUI();
-    markPendingOnSettingsChange();
-  });
-
-  // Single quality slider
-  qualitySlider.addEventListener("input", () => {
-    state.quality = Number(qualitySlider.value);
-    syncControlsUI();
-    markPendingOnSettingsChange();
-  });
-
-  // Options disclosure
-  optionsToggle.addEventListener("click", () => {
-    state.optionsOpen = !state.optionsOpen;
-    optionsToggle.setAttribute("aria-expanded", String(state.optionsOpen));
-    optionsPanel.hidden = !state.optionsOpen;
-  });
-
-  // JPG options
-  document.querySelectorAll(".swatch").forEach((sw) => {
-    sw.addEventListener("click", () => {
-      state.jpg.matte = sw.dataset.color;
-      jpgMatteColor.value = sw.dataset.color;
-      document.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s === sw));
-      markPendingOnSettingsChange();
-    });
-  });
-  jpgMatteColor.addEventListener("input", () => {
-    state.jpg.matte = jpgMatteColor.value;
-    document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
-    markPendingOnSettingsChange();
-  });
-  jpgStripMeta.addEventListener("change", () => {
-    state.jpg.stripMeta = jpgStripMeta.checked;
-    markPendingOnSettingsChange();
-  });
-
-  // PNG options
-  pngModeSeg.querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.png.mode = btn.dataset.value;
-      pngModeSeg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-      syncControlsUI();
-      markPendingOnSettingsChange();
-    });
-  });
-  pngAlpha.addEventListener("change", () => {
-    state.png.alpha = pngAlpha.checked;
-    markPendingOnSettingsChange();
-  });
-  pngStripMeta.addEventListener("change", () => {
-    state.png.stripMeta = pngStripMeta.checked;
-    markPendingOnSettingsChange();
-  });
-
-  // WebP options
-  webpModeSeg.querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.webp.mode = btn.dataset.value;
-      webpModeSeg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-      syncControlsUI();
-      markPendingOnSettingsChange();
-    });
-  });
-  webpAlpha.addEventListener("change", () => {
-    state.webp.alpha = webpAlpha.checked;
-    markPendingOnSettingsChange();
-  });
-  webpStripMeta.addEventListener("change", () => {
-    state.webp.stripMeta = webpStripMeta.checked;
-    markPendingOnSettingsChange();
-  });
-
-  // Buttons
-  btnClear.addEventListener("click", clearAll);
-  btnConvert.addEventListener("click", runBatchConversion);
-  btnDownloadAll.addEventListener("click", downloadAll);
-
-  // Init
-  state.webpSupported = checkWebPSupport();
-  if (!state.webpSupported) {
-    const webpTab = document.querySelector('button[data-format="webp"]');
-    if (webpTab) webpTab.title = "WebP export is not supported in this browser";
-  }
-  syncControlsUI();
-  renderQueue();
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="default" /><meta name="theme-color" content="#f5f5f7" id="themeColorMeta" /><title>Image Convert</title><style>:root{color-scheme:light;--bg:#f5f5f7;--surface:#ffffff;--surface-translucent:rgba(255,255,255,.88);--fill:rgba(120,120,128,.12);--fill-hover:rgba(120,120,128,.18);--hairline:rgba(60,60,67,.12);--hairline-soft:rgba(60,60,67,.07);--label:#1d1d1f;--label-secondary:#6e6e73;--label-tertiary:#8e8e93;--accent:#007aff;--accent-hover:#006ee6;--accent-soft:rgba(0,122,255,.1);--green:#34c759;--green-text:#248a3d;--green-soft:rgba(52,199,89,.14);--red:#ff3b30;--red-soft:rgba(255,59,48,.12);--card-shadow:0 1px 2px rgba(0,0,0,.03),0 6px 24px rgba(0,0,0,.04);--pill-shadow:0 1px 3px rgba(0,0,0,.1),0 0 0 .5px rgba(0,0,0,.04);--radius-card:20px;--radius-control:10px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;--ease:cubic-bezier(.25,.1,.25,1);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}:root[data-theme="dark"]{color-scheme:dark;--bg:#000000;--surface:#1c1c1e;--surface-translucent:rgba(28,28,30,.88);--fill:rgba(120,120,128,.24);--fill-hover:rgba(120,120,128,.34);--hairline:rgba(235,235,245,.14);--hairline-soft:rgba(235,235,245,.08);--label:#f5f5f7;--label-secondary:#98989d;--label-tertiary:#636366;--accent:#0a84ff;--accent-hover:#2190ff;--accent-soft:rgba(10,132,255,.18);--green:#30d158;--green-text:#30d158;--green-soft:rgba(48,209,88,.16);--red:#ff453a;--red-soft:rgba(255,69,58,.16);--card-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.38);--pill-shadow:0 1px 3px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.06)}*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;min-height:100%;min-height:100vh;min-height:100dvh;overflow-x:hidden}body{display:flex;flex-direction:column;align-items:center;padding:calc(36px + var(--safe-top)) calc(16px + var(--safe-right)) calc(52px + var(--safe-bottom)) calc(16px + var(--safe-left))}button,input,label{touch-action:manipulation;font-family:var(--font)}.app{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}.header{position:relative;display:flex;align-items:center;justify-content:center;padding-bottom:6px;min-height:40px}.brand-title{font-size:22px;font-weight:600;letter-spacing:-.025em;margin:0;color:var(--label)}.theme-toggle{position:absolute;right:0;top:50%;transform:translateY(calc(-50% - 3px));width:36px;height:36px;border-radius:999px;border:.5px solid var(--hairline-soft);background:var(--surface);color:var(--label-secondary);box-shadow:0 1px 2px rgba(0,0,0,.04);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background-color .16s var(--ease),color .16s var(--ease),transform .1s var(--ease)}.theme-toggle:active{transform:translateY(calc(-50% - 3px)) scale(.94)}.theme-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.card{background:var(--surface);border:.5px solid var(--hairline-soft);border-radius:var(--radius-card);box-shadow:var(--card-shadow);overflow:hidden}.dropzone{padding:44px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .2s var(--ease);outline:none}.dropzone:focus-visible{box-shadow:inset 0 0 0 2px var(--accent);border-radius:var(--radius-card)}.dropzone.dragover{background:var(--accent-soft)}.dropzone.compact{padding:14px 18px;flex-direction:row;justify-content:space-between;text-align:left;gap:12px;border-bottom:.5px solid var(--hairline-soft)}.drop-icon{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:12px;flex-shrink:0}.dropzone.compact .drop-icon{width:32px;height:32px;border-radius:8px;margin-bottom:0}.drop-copy{display:flex;flex-direction:column;gap:2px}.dropzone.compact .drop-copy{flex:1;min-width:0}.drop-title{font-size:15px;font-weight:500;letter-spacing:-.015em;color:var(--label)}.drop-sub{font-size:13px;color:var(--label-secondary)}.btn-add-small{display:none;font-size:13px;font-weight:500;color:var(--accent);background:var(--accent-soft);border:none;border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap;transition:opacity .15s var(--ease)}.dropzone.compact .btn-add-small{display:inline-flex;align-items:center;gap:4px}.queue{display:flex;flex-direction:column;max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.queue:empty{display:none}.file-row{display:flex;align-items:center;gap:12px;padding:10px 18px;position:relative;transition:background-color .15s var(--ease)}.file-row+.file-row::before{content:"";position:absolute;top:0;left:68px;right:0;height:.5px;background:var(--hairline-soft)}.thumb-btn{width:40px;height:40px;border-radius:8px;overflow:hidden;padding:0;border:.5px solid var(--hairline);background:repeating-conic-gradient(rgba(128,128,128,.1) 0% 25%,transparent 0% 50%) 50%/8px 8px;flex-shrink:0;cursor:pointer}.thumb-btn img{width:100%;height:100%;object-fit:cover;display:block}.file-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.file-name{font-size:14px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-meta{font-size:12px;color:var(--label-secondary);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.badge-save{font-size:11px;font-weight:500;padding:1px 6px;border-radius:999px;background:var(--green-soft);color:var(--green-text)}.badge-note{font-size:11px;font-weight:500;padding:1px 6px;border-radius:999px;background:var(--fill);color:var(--label-secondary)}.badge-err{font-size:11px;font-weight:500;padding:1px 6px;border-radius:999px;background:var(--red-soft);color:var(--red)}.row-actions{display:flex;align-items:center;gap:2px;flex-shrink:0}.icon-btn{width:32px;height:32px;border-radius:999px;border:none;background:transparent;color:var(--label-tertiary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background-color .15s var(--ease),color .15s var(--ease)}.icon-btn.primary{color:var(--accent)}.icon-btn:disabled{opacity:.35;cursor:not-allowed}.spinner{width:15px;height:15px;border:1.8px solid var(--fill-hover);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 8px}@keyframes spin{to{transform:rotate(360deg)}}.controls{padding:16px 18px 4px;display:flex;flex-direction:column}.format-bar{padding-bottom:14px}.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:.5px solid var(--hairline-soft);min-height:48px}.row-label{font-size:14px;font-weight:400;letter-spacing:-.01em;color:var(--label)}.segmented{display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);padding:2.5px;border-radius:var(--radius-control);width:100%}.segmented.compact{width:auto;display:inline-grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr;border-radius:8px;padding:2px}.segmented button{border:none;background:transparent;color:var(--label-secondary);font-size:13px;font-weight:500;padding:7px 12px;border-radius:7.5px;cursor:pointer;transition:color .16s var(--ease),background-color .16s var(--ease),box-shadow .16s var(--ease);white-space:nowrap}.segmented.compact button{font-size:12px;padding:5px 10px;border-radius:6px}.segmented button.active{background:var(--surface);color:var(--label);font-weight:600;box-shadow:var(--pill-shadow)}.segmented button:disabled{opacity:.35;cursor:not-allowed}.switch{position:relative;display:inline-block;width:44px;height:26px;flex-shrink:0}.switch input{opacity:0;width:0;height:0;position:absolute;margin:0}.switch-track{position:absolute;inset:0;border-radius:999px;background:var(--fill-hover);cursor:pointer;transition:background-color .22s var(--ease)}.switch-track::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.04);transition:transform .22s cubic-bezier(.2,.8,.2,1)}.switch input:checked+.switch-track{background:var(--accent)}.switch input:checked+.switch-track::after{transform:translateX(18px)}.switch input:focus-visible+.switch-track{outline:2px solid var(--accent);outline-offset:2px}.slider-row{display:flex;flex-direction:column;gap:10px;padding:12px 0 16px;border-top:.5px solid var(--hairline-soft)}.slider-header{display:flex;align-items:center;justify-content:space-between}.slider-value{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--label-secondary)}input[type="range"].apple-slider{-webkit-appearance:none;-moz-appearance:none;appearance:none;width:100%;height:4px;border-radius:999px;background:var(--fill);outline:none;cursor:pointer;margin:6px 0}input[type="range"].apple-slider::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:transparent}input[type="range"].apple-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.08);box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .12s var(--ease)}input[type="range"].apple-slider::-moz-range-track{height:4px;border-radius:999px;background:var(--fill)}input[type="range"].apple-slider::-moz-range-progress{height:4px;border-radius:999px;background:var(--accent)}input[type="range"].apple-slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.08);box-shadow:0 2px 6px rgba(0,0,0,.2)}.options-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;border:none;border-top:.5px solid var(--hairline-soft);background:transparent;color:var(--label-secondary);font-size:13px;font-weight:500;padding:13px 0;min-height:46px;cursor:pointer;transition:color .15s var(--ease)}.options-toggle .chev{color:var(--label-tertiary);transition:transform .2s var(--ease)}.options-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}.options-panel{display:flex;flex-direction:column;padding-bottom:4px}.format-group{display:flex;flex-direction:column}.swatches{display:flex;align-items:center;gap:10px}.swatch{width:24px;height:24px;border-radius:50%;border:.5px solid var(--hairline);cursor:pointer;padding:0;transition:transform .12s var(--ease),box-shadow .12s var(--ease)}.swatch.active{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}.color-input{-webkit-appearance:none;-moz-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;border:.5px solid var(--hairline);padding:0;background:none;cursor:pointer;overflow:hidden}.color-input::-webkit-color-swatch-wrapper{padding:0}.color-input::-webkit-color-swatch{border:none;border-radius:50%}.color-input::-moz-color-swatch{border:none;border-radius:50%}.action-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 0}.summary-text{font-size:13px;color:var(--label-secondary);font-variant-numeric:tabular-nums;min-width:0}.summary-text strong{color:var(--label);font-weight:500}.action-buttons{display:flex;align-items:center;gap:8px;margin-left:auto}.btn{font-size:14px;font-weight:500;padding:9px 20px;min-height:38px;border-radius:999px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .16s var(--ease),opacity .16s var(--ease),transform .1s var(--ease);white-space:nowrap}.btn:active:not (:disabled){transform:scale(.97)}.btn:disabled{opacity:.35;cursor:not-allowed}.btn-ghost{background:transparent;color:var(--label-secondary);padding:9px 14px}.btn-primary{background:var(--accent);color:#fff}.btn-success{background:var(--green);color:#fff}.toast{position:fixed;bottom:calc(24px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(12px);background:rgba(29,29,31,.94);color:#fff;font-size:13px;font-weight:500;padding:9px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease);z-index:100;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.toast{background:rgba(29,29,31,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}:root[data-theme="dark"] .toast{background:rgba(58,58,60,.88)}}:root[data-theme="dark"] .toast{background:rgba(58,58,60,.96)}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.56);display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));z-index:90}@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.modal-backdrop{background:rgba(0,0,0,.46);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}.modal{width:100%;max-width:640px;background:var(--surface);border:.5px solid var(--hairline-soft);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden;display:flex;flex-direction:column}.modal-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:.5px solid var(--hairline-soft);gap:12px}.modal-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.compare-stage{position:relative;width:100%;height:360px;background:repeating-conic-gradient(rgba(128,128,128,.1) 0% 25%,transparent 0% 50%) 50%/14px 14px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize}.compare-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}.compare-after-wrap{position:absolute;inset:0;clip-path:inset(0 0 0 50%);-webkit-clip-path:inset(0 0 0 50%)}.compare-divider{position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:rgba(255,255,255,.95);box-shadow:0 0 8px rgba(0,0,0,.3);pointer-events:none}.compare-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.96);color:#1d1d1f;box-shadow:0 2px 10px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;pointer-events:none}.compare-tag{position:absolute;top:12px;font-size:11px;font-weight:500;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;pointer-events:none;font-variant-numeric:tabular-nums}@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.compare-tag{background:rgba(0,0,0,.52);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}}.compare-tag.left{left:12px}.compare-tag.right{right:12px}.compare-footer{padding:11px 16px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--label-secondary);border-top:.5px solid var(--hairline-soft);font-variant-numeric:tabular-nums}.window-drop-overlay{position:fixed;inset:14px;border-radius:26px;background:var(--surface-translucent);border:2px dashed var(--accent);display:flex;align-items:center;justify-content:center;z-index:120;pointer-events:none;opacity:0;transform:scale(.99);transition:opacity .16s var(--ease),transform .16s var(--ease)}@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.window-drop-overlay{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}}.window-drop-overlay.active{opacity:1;transform:scale(1)}.window-drop-label{font-size:18px;font-weight:500;letter-spacing:-.02em;color:var(--accent)}@media (hover:hover) and (pointer:fine){.theme-toggle:hover{background:var(--fill);color:var(--label)}.dropzone:hover{background:rgba(120,120,128,.04)}.btn-add-small:hover{opacity:.8}.file-row:hover{background:rgba(120,120,128,.04)}.icon-btn:hover:not (:disabled){background:var(--fill);color:var(--label)}.icon-btn.primary:hover:not (:disabled){background:var(--accent-soft);color:var(--accent)}input[type="range"].apple-slider::-webkit-slider-thumb:hover{transform:scale(1.06)}.options-toggle:hover{color:var(--label)}.swatch:hover{transform:scale(1.08)}.btn-ghost:hover:not (:disabled){background:var(--fill);color:var(--label)}.btn-primary:hover:not (:disabled){background:var(--accent-hover)}.btn-success:hover:not (:disabled){filter:brightness(1.04)}}@media (pointer:coarse){.theme-toggle{width:42px;height:42px}.icon-btn{width:40px;height:40px}.btn{min-height:44px;padding:10px 22px}.btn-ghost{padding:10px 16px}.segmented button{min-height:38px;padding:8px 12px}.segmented.compact button{min-height:34px;padding:6px 11px}.swatch,.color-input{width:30px;height:30px}.compare-knob{width:38px;height:38px}input[type="range"].apple-slider::-webkit-slider-thumb{width:26px;height:26px;margin-top:-11px}input[type="range"].apple-slider::-moz-range-thumb{width:26px;height:26px}}@media (max-width:520px){body{padding:calc(24px + var(--safe-top)) calc(12px + var(--safe-right)) calc(40px + var(--safe-bottom)) calc(12px + var(--safe-left))}.dropzone{padding:36px 20px}.controls{padding:14px 16px 4px}.row{flex-wrap:wrap;gap:10px}.segmented.compact{width:100%}.compare-stage{height:260px}.action-bar{flex-wrap:wrap}.action-buttons{width:100%;justify-content:flex-end}}</style></head><body><main class="app"><header class="header"><h1 class="brand-title">Image Convert</h1><button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false" title="Dark mode"><svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></header><section class="card" aria-label="Images"><div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Add images"><div class="drop-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M5 18v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/></svg></div><div class="drop-copy"><div class="drop-title" id="dropTitle">Drop images</div><div class="drop-sub" id="dropSub">or tap to browse</div></div><button type="button" class="btn-add-small" id="btnAddMore">Add</button></div><input type="file" id="fileInput" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.heic,.heif,.tif,.tiff,.svg,.psd" multiple hidden /><div id="queue" class="queue" aria-live="polite"></div></section><section class="card controls" aria-label="Settings"><div class="format-bar"><div class="segmented" role="tablist" aria-label="Output format"><button type="button" role="tab" data-format="jpeg" aria-selected="true" class="active">JPG</button><button type="button" role="tab" data-format="png" aria-selected="false">PNG</button><button type="button" role="tab" data-format="webp" aria-selected="false">WebP</button></div></div><div class="row"><label class="row-label" for="autoToggle">Auto</label><label class="switch"><input type="checkbox" id="autoToggle" checked /><span class="switch-track"></span></label></div><div class="slider-row" id="sliderRow" hidden><div class="slider-header"><label class="row-label" for="qualitySlider">Quality</label><span class="slider-value" id="qualityReadout">84%</span></div><input type="range" id="qualitySlider" class="apple-slider" min="10" max="100" step="1" value="84" /></div><button type="button" class="options-toggle" id="optionsToggle" aria-expanded="false" aria-controls="optionsPanel"><span id="optionsTitle">JPG Options</span><svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div id="optionsPanel" class="options-panel" hidden><div class="format-group" data-group="jpeg"><div class="row"><span class="row-label">Fill</span><div class="swatches"><button type="button" class="swatch active" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button><button type="button" class="swatch" data-color="#f2f2f7" style="background:#f2f2f7" aria-label="Light Gray"></button><button type="button" class="swatch" data-color="#000000" style="background:#000000" aria-label="Black"></button><input type="color" id="jpgMatteColor" class="color-input" value="#ffffff" aria-label="Custom fill color" /></div></div><div class="row"><label class="row-label" for="jpgStripMeta">Strip metadata</label><label class="switch"><input type="checkbox" id="jpgStripMeta" checked /><span class="switch-track"></span></label></div></div><div class="format-group" data-group="png" hidden><div class="row"><span class="row-label">Mode</span><div class="segmented compact" id="pngModeSeg" role="radiogroup" aria-label="PNG mode"><button type="button" data-value="auto" class="active">Auto</button><button type="button" data-value="palette">Palette</button><button type="button" data-value="lossless">Lossless</button></div></div><div class="row"><label class="row-label" for="pngAlpha">Transparency</label><label class="switch"><input type="checkbox" id="pngAlpha" checked /><span class="switch-track"></span></label></div><div class="row"><label class="row-label" for="pngStripMeta">Strip metadata</label><label class="switch"><input type="checkbox" id="pngStripMeta" checked /><span class="switch-track"></span></label></div></div><div class="format-group" data-group="webp" hidden><div class="row"><span class="row-label">Mode</span><div class="segmented compact" id="webpModeSeg" role="radiogroup" aria-label="WebP mode"><button type="button" data-value="lossy" class="active">Lossy</button><button type="button" data-value="lossless">Lossless</button></div></div><div class="row"><label class="row-label" for="webpAlpha">Transparency</label><label class="switch"><input type="checkbox" id="webpAlpha" checked /><span class="switch-track"></span></label></div></div></div></section><section class="action-bar" aria-label="Actions"><div class="summary-text" id="summaryText"></div><div class="action-buttons"><button type="button" class="btn btn-ghost" id="btnClear" hidden>Clear</button><button type="button" class="btn btn-primary" id="btnConvert" disabled>Convert</button><button type="button" class="btn btn-success" id="btnDownloadAll" hidden><span>Download</span></button></div></section></main><div id="compareModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="compareTitle"><div class="modal"><div class="modal-header"><span class="modal-title" id="compareTitle">Preview</span><button type="button" class="icon-btn" id="closeCompare" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div><div class="compare-stage" id="compareStage"><img id="compareBefore" alt="Original" /><div class="compare-after-wrap" id="compareAfterWrap"><img id="compareAfter" alt="Converted" /></div><span class="compare-tag left" id="tagBefore">Original</span><span class="compare-tag right" id="tagAfter">Converted</span><div class="compare-divider" id="compareDivider"></div><div class="compare-knob" id="compareKnob" aria-hidden="true">↔</div></div><div class="compare-footer"><span id="compareStats"></span><span>Drag to compare</span></div></div></div><div id="windowDropOverlay" class="window-drop-overlay" aria-hidden="true"><div class="window-drop-label">Drop images</div></div><div id="toast" class="toast" role="status" aria-live="polite"></div><script>(()=>{"use strict";
+const caps={
+pointerEvents:typeof window!=="undefined"&&"PointerEvent" in window,
+offscreen:typeof OffscreenCanvas!=="undefined",
+imageBitmap:typeof createImageBitmap==="function",
+compressionStream:typeof CompressionStream!=="undefined",
+touch:(typeof window!=="undefined"&&("ontouchstart" in window||(navigator.maxTouchPoints||0)>0)),
+webp:(()=>{try{const c=document.createElement("canvas");c.width=2;c.height=2;return c.toDataURL("image/webp").indexOf("data:image/webp")===0}catch(e){return false}})()
+};
+if(caps.touch)document.documentElement.classList.add("is-touch");
+const IMG_EXT_RE=/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|ico|tiff?|svg|psd)$/i;const HEIC_RE=/\.heic$|\.heif$/i;const TIFF_RE=/\.tiff?$/i;const SVG_RE=/\.svg$/i;const PSD_RE=/\.psd$/i;
+const state={
+format:"jpeg",auto:true,quality:84,optionsOpen:false,converting:false,
+jpg:{matte:"#ffffff",stripMeta:true},
+png:{mode:"auto",alpha:true,stripMeta:true},
+webp:{mode:"lossy",alpha:true},
+items:[]
+};
+let nextId=1,toastTimer=null;
+const $=id=>document.getElementById(id);
+const dropzone=$("dropzone"),dropTitle=$("dropTitle"),dropSub=$("dropSub"),btnAddMore=$("btnAddMore"),
+fileInput=$("fileInput"),queueEl=$("queue"),autoToggle=$("autoToggle"),sliderRow=$("sliderRow"),
+qualitySlider=$("qualitySlider"),qualityReadout=$("qualityReadout"),optionsToggle=$("optionsToggle"),
+optionsTitle=$("optionsTitle"),optionsPanel=$("optionsPanel"),jpgMatteColor=$("jpgMatteColor"),
+jpgStripMeta=$("jpgStripMeta"),pngModeSeg=$("pngModeSeg"),pngAlpha=$("pngAlpha"),
+pngStripMeta=$("pngStripMeta"),webpModeSeg=$("webpModeSeg"),webpAlpha=$("webpAlpha"),
+summaryText=$("summaryText"),btnClear=$("btnClear"),btnConvert=$("btnConvert"),
+btnDownloadAll=$("btnDownloadAll"),toastEl=$("toast"),compareModal=$("compareModal"),
+compareTitle=$("compareTitle"),compareStage=$("compareStage"),compareBefore=$("compareBefore"),
+compareAfter=$("compareAfter"),compareAfterWrap=$("compareAfterWrap"),compareDivider=$("compareDivider"),
+compareKnob=$("compareKnob"),compareStats=$("compareStats"),tagBefore=$("tagBefore"),
+tagAfter=$("tagAfter"),closeCompare=$("closeCompare"),themeToggle=$("themeToggle"),
+themeIconMoon=$("themeIconMoon"),themeIconSun=$("themeIconSun"),themeColorMeta=$("themeColorMeta"),
+windowDropOverlay=$("windowDropOverlay");
+function isImageFile(f){
+if(!f)return false;
+if(f.type&&f.type.indexOf("image/")===0)return true;
+return IMG_EXT_RE.test(f.name||"");
+}
+function isHeicFile(f){
+if(!f)return false;
+const t=(f.type||"").toLowerCase();
+return t==="image/heic"||t==="image/heif"||HEIC_RE.test(f.name||"");
+}
+function isTiffFile(f){
+if(!f)return false;
+const t=(f.type||"").toLowerCase();
+return t==="image/tiff"||t==="image/tif"||TIFF_RE.test(f.name||"");
+}
+function isSvgFile(f){
+if(!f)return false;
+const t=(f.type||"").toLowerCase();
+return t==="image/svg+xml"||SVG_RE.test(f.name||"");
+}
+function isPsdFile(f){
+if(!f)return false;
+const t=(f.type||"").toLowerCase();
+return t==="image/vnd.adobe.photoshop"||t==="application/photoshop"||PSD_RE.test(f.name||"");
+}
+function inferMime(f){
+if(f&&f.type)return f.type.toLowerCase();
+const n=(f&&f.name||"").toLowerCase();
+if(/\.jpe?g$/.test(n))return "image/jpeg";
+if(/\.png$/.test(n))return "image/png";
+if(/\.webp$/.test(n))return "image/webp";
+if(/\.gif$/.test(n))return "image/gif";
+if(/\.bmp$/.test(n))return "image/bmp";
+if(/\.avif$/.test(n))return "image/avif";
+if(/\.heic$/.test(n))return "image/heic";
+if(/\.heif$/.test(n))return "image/heif";
+if(/\.tiff?$/.test(n))return "image/tiff";
+if(/\.svg$/.test(n))return "image/svg+xml";
+if(/\.psd$/.test(n))return "image/vnd.adobe.photoshop";
+return "";
+}
+function showToast(msg){
+toastEl.textContent=msg;toastEl.classList.add("show");
+clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),2300);
+}
+function formatBytes(b){
+if(!Number.isFinite(b)||b<0)return "0 B";
+if(b<1024)return b+" B";
+if(b<1048576)return (b/1024).toFixed(b<10240?1:0)+" KB";
+return (b/1048576).toFixed(2)+" MB";
+}
+function extForFormat(f){return f==="jpeg"?"jpg":f}
+function mimeForFormat(f){return "image/"+f}
+function labelForFormat(f){return f==="jpeg"?"JPG":f==="png"?"PNG":"WebP"}
+function baseName(n){const i=n.lastIndexOf(".");return i>0?n.slice(0,i):n}
+function downloadBlob(blob,filename){
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download=filename;a.rel="noopener";
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function releaseCanvas(c){try{if(c){c.width=0;c.height=0}}catch(e){}}
+function updateSliderTrack(){
+const min=Number(qualitySlider.min),max=Number(qualitySlider.max);
+const pct=((Number(qualitySlider.value)-min)/(max-min))*100;
+qualitySlider.style.background="linear-gradient(to right,var(--accent) 0%,var(--accent) "+pct+"%,var(--fill) "+pct+"%,var(--fill) 100%)";
+}
+function applyTheme(dark){
+document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+themeToggle.setAttribute("aria-pressed",String(dark));
+themeToggle.title=dark?"Light mode":"Dark mode";
+themeIconMoon.hidden=dark;
+themeIconSun.hidden=!dark;
+if(themeColorMeta)themeColorMeta.setAttribute("content",dark?"#000000":"#f5f5f7");
+}
+let darkMode=false;
+try{darkMode=localStorage.getItem("theme")==="dark"}catch(e){}
+applyTheme(darkMode);
+themeToggle.addEventListener("click",()=>{
+darkMode=!darkMode;applyTheme(darkMode);
+try{localStorage.setItem("theme",darkMode?"dark":"light")}catch(e){}
+});
+const CRC_TABLE=(()=>{
+const t=new Uint32Array(256);
+for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[i]=c>>>0}
+return t;
 })();
-</script>
-</body>
-</html>
+function crc32(bytes,start=0,end=bytes.length){
+let c=0xffffffff;
+for(let i=start;i<end;i++)c=CRC_TABLE[(c^bytes[i])&0xff]^(c>>>8);
+return(c^0xffffffff)>>>0;
+}
+function stripJpegMetadata(buf){
+const data=new Uint8Array(buf);
+if(data.length<4||data[0]!==0xff||data[1]!==0xd8)return data;
+const parts=[data.subarray(0,2)];let offset=2;
+while(offset+1<data.length){
+if(data[offset]!==0xff)return data;
+let m=offset;while(m<data.length&&data[m]===0xff)m++;
+if(m>=data.length)break;
+const marker=data[m];
+if(marker===0xda){parts.push(data.subarray(offset));break}
+if(marker===0xd9){parts.push(data.subarray(offset,m+1));break}
+if(marker===0x01||(marker>=0xd0&&marker<=0xd7)){parts.push(data.subarray(offset,m+1));offset=m+1;continue}
+if(m+2>=data.length)return data;
+const len=(data[m+1]<<8)|data[m+2],next=m+1+len;
+if(next>data.length||len<2)return data;
+const drop=(marker>=0xe1&&marker<=0xef)||marker===0xfe;
+if(!drop)parts.push(data.subarray(offset,next));
+offset=next;
+}
+let total=0;for(let i=0;i<parts.length;i++)total+=parts[i].length;
+const out=new Uint8Array(total);let pos=0;
+for(let i=0;i<parts.length;i++){out.set(parts[i],pos);pos+=parts[i].length}
+return out;
+}
+function stripPngChunks(buf){
+const data=new Uint8Array(buf),sig=[137,80,78,71,13,10,26,10];
+if(data.length<8)return data;
+for(let i=0;i<8;i++)if(data[i]!==sig[i])return data;
+const keep=new Set(["IHDR","PLTE","IDAT","IEND","tRNS"]);
+const parts=[data.subarray(0,8)];let offset=8;
+while(offset+12<=data.length){
+const len=((data[offset]<<24)|(data[offset+1]<<16)|(data[offset+2]<<8)|data[offset+3])>>>0;
+const type=String.fromCharCode(data[offset+4],data[offset+5],data[offset+6],data[offset+7]);
+const end=offset+12+len;
+if(end>data.length)return data;
+if(keep.has(type))parts.push(data.subarray(offset,end));
+offset=end;if(type==="IEND")break;
+}
+let total=0;for(let i=0;i<parts.length;i++)total+=parts[i].length;
+const out=new Uint8Array(total);let pos=0;
+for(let i=0;i<parts.length;i++){out.set(parts[i],pos);pos+=parts[i].length}
+return out;
+}
+async function deflateBytes(input){
+if(!caps.compressionStream)return null;
+try{
+const cs=new CompressionStream("deflate"),w=cs.writable.getWriter();
+w.write(input);w.close();
+return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+}catch(e){return null}
+}
+function makePngChunk(type,data){
+const out=new Uint8Array(12+data.length),dv=new DataView(out.buffer);
+dv.setUint32(0,data.length,false);
+for(let i=0;i<4;i++)out[4+i]=type.charCodeAt(i);
+out.set(data,8);
+dv.setUint32(8+data.length,crc32(out,4,8+data.length),false);
+return out;
+}
+function medianCutPalette(imageData,maxColors,keepAlpha){
+const px=imageData.data,total=imageData.width*imageData.height;
+const stride=total>250000?Math.max(1,Math.floor(total/120000)):1;
+const samples=[];let hasAlpha=false;
+for(let i=0;i<total;i+=stride){
+const idx=i*4;
+if(keepAlpha&&px[idx+3]<128){hasAlpha=true;continue}
+samples.push([px[idx],px[idx+1],px[idx+2]]);
+}
+const slots=hasAlpha?Math.max(2,maxColors-1):Math.max(2,maxColors);
+const boxes=samples.length?[samples]:[[[255,255,255]]];
+while(boxes.length<slots){
+let bi=-1,br=-1,bc=0;
+for(let i=0;i<boxes.length;i++){
+const box=boxes[i];if(box.length<2)continue;
+let r0=255,r1=0,g0=255,g1=0,b0=255,b1=0;
+for(let j=0;j<box.length;j++){
+const p=box[j];
+if(p[0]<r0)r0=p[0];if(p[0]>r1)r1=p[0];
+if(p[1]<g0)g0=p[1];if(p[1]>g1)g1=p[1];
+if(p[2]<b0)b0=p[2];if(p[2]>b1)b1=p[2];
+}
+const rr=r1-r0,gr=g1-g0,bR=b1-b0,mx=Math.max(rr,gr,bR);
+if(mx>br){br=mx;bi=i;bc=rr>=gr&&rr>=bR?0:(gr>=bR?1:2)}
+}
+if(bi===-1||br<=1)break;
+const t=boxes.splice(bi,1)[0];
+t.sort((a,b)=>a[bc]-b[bc]);
+const mid=t.length>>1;
+boxes.push(t.slice(0,mid),t.slice(mid));
+}
+const palette=hasAlpha?[[0,0,0]]:[];
+for(let i=0;i<boxes.length;i++){
+const box=boxes[i];let r=0,g=0,b=0;
+for(let j=0;j<box.length;j++){r+=box[j][0];g+=box[j][1];b+=box[j][2]}
+const n=box.length||1;
+palette.push([Math.round(r/n),Math.round(g/n),Math.round(b/n)]);
+}
+return{palette,hasAlpha};
+}
+async function encodeIndexedPng(imageData,maxColors,keepAlpha){
+if(!caps.compressionStream)return null;
+const{width,height,data}=imageData;
+const{palette,hasAlpha}=medianCutPalette(imageData,maxColors,keepAlpha);
+const start=hasAlpha?1:0,cache=new Int16Array(32768);cache.fill(-1);
+function nearest(r,g,b){
+const key=((r>>3)<<10)|((g>>3)<<5)|(b>>3),c=cache[key];if(c!==-1)return c;
+let best=start,bd=Infinity;
+for(let i=start;i<palette.length;i++){
+const p=palette[i],dr=r-p[0],dg=g-p[1],db=b-p[2],d=dr*dr*30+dg*dg*59+db*db*11;
+if(d<bd){bd=d;best=i;if(d===0)break}
+}
+cache[key]=best;return best;
+}
+const rowSize=1+width,raw=new Uint8Array(rowSize*height);
+for(let y=0;y<height;y++){
+const ro=y*rowSize;raw[ro]=0;
+for(let x=0;x<width;x++){
+const po=(y*width+x)*4;
+raw[ro+1+x]=(hasAlpha&&data[po+3]<128)?0:nearest(data[po],data[po+1],data[po+2]);
+}
+}
+const compressed=await deflateBytes(raw);if(!compressed)return null;
+const ihdr=new Uint8Array(13),dv=new DataView(ihdr.buffer);
+dv.setUint32(0,width,false);dv.setUint32(4,height,false);ihdr[8]=8;ihdr[9]=3;
+const plte=new Uint8Array(palette.length*3);
+for(let i=0;i<palette.length;i++){plte[i*3]=palette[i][0];plte[i*3+1]=palette[i][1];plte[i*3+2]=palette[i][2]}
+const chunks=[new Uint8Array([137,80,78,71,13,10,26,10]),makePngChunk("IHDR",ihdr),makePngChunk("PLTE",plte)];
+if(hasAlpha)chunks.push(makePngChunk("tRNS",new Uint8Array([0])));
+chunks.push(makePngChunk("IDAT",compressed),makePngChunk("IEND",new Uint8Array(0)));
+let total=0;for(let i=0;i<chunks.length;i++)total+=chunks[i].length;
+const out=new Uint8Array(total);let pos=0;
+for(let i=0;i<chunks.length;i++){out.set(chunks[i],pos);pos+=chunks[i].length}
+return new Blob([out],{type:"image/png"});
+}
+function createWorkingCanvas(w,h){
+if(caps.offscreen){
+try{return new OffscreenCanvas(w,h)}catch(e){}
+}
+const c=document.createElement("canvas");c.width=w;c.height=h;return c;
+}
+async function canvasToBlob(canvas,type,quality){
+if(caps.offscreen&&canvas instanceof OffscreenCanvas&&typeof canvas.convertToBlob==="function"){
+try{return await canvas.convertToBlob({type,quality})}catch(e){
+const fallback=document.createElement("canvas");
+fallback.width=canvas.width;fallback.height=canvas.height;
+fallback.getContext("2d").drawImage(canvas,0,0);
+const b=await domCanvasToBlob(fallback,type,quality);
+releaseCanvas(fallback);return b;
+}
+}
+return domCanvasToBlob(canvas,type,quality);
+}
+function domCanvasToBlob(canvas,type,quality){
+return new Promise((resolve,reject)=>{
+if(typeof canvas.toBlob==="function"){
+canvas.toBlob(b=>b?resolve(b):reject(new Error("Encoding failed")),type,quality);
+}else{
+try{
+const dataUrl=canvas.toDataURL(type,quality);
+const parts=dataUrl.split(","),mime=parts[0].match(/:(.*?);/)[1];
+const bin=atob(parts[1]),arr=new Uint8Array(bin.length);
+for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+resolve(new Blob([arr],{type:mime}));
+}catch(e){reject(new Error("Encoding failed"))}
+}
+});
+}
+let heicLoadPromise=null;
+function loadExternalScript(src){
+return new Promise((resolve,reject)=>{
+const s=document.createElement("script");
+s.src=src;s.async=true;s.crossOrigin="anonymous";
+s.onload=()=>resolve();
+s.onerror=()=>{s.remove();reject(new Error("Script load failed"))};
+document.head.appendChild(s);
+});
+}
+function ensureHeicCodec(){
+if(typeof window.HeicTo==="function"||typeof window.heic2any==="function")return Promise.resolve();
+if(heicLoadPromise)return heicLoadPromise;
+heicLoadPromise=loadExternalScript("https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js")
+.catch(()=>loadExternalScript("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"))
+.catch(err=>{heicLoadPromise=null;throw err});
+return heicLoadPromise;
+}
+async function decodeHeicFallback(file){
+try{await ensureHeicCodec()}catch(e){throw new Error("HEIC codec unavailable (check connection)")}
+let out=null;
+if(typeof window.HeicTo==="function"){
+out=await window.HeicTo({blob:file,type:"image/png"});
+}else if(typeof window.heic2any==="function"){
+const res=await window.heic2any({blob:file,toType:"image/png"});
+out=Array.isArray(res)?res[0]:res;
+}
+if(!(out instanceof Blob))throw new Error("HEIC decode failed");
+return out;
+}
+async function decodeNative(file){
+if(caps.imageBitmap){
+try{return await createImageBitmap(file,{imageOrientation:"from-image",colorSpaceConversion:"default"})}
+catch(e){
+try{return await createImageBitmap(file)}catch(e2){}
+}
+}
+return new Promise((resolve,reject)=>{
+const url=URL.createObjectURL(file),img=new Image();
+img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Decode failed"))};
+img.src=url;
+});
+}
+let tiffLoadPromise=null,psdLoadPromise=null;
+function ensureTiffCodec(){
+if(typeof window.UTIF!=="undefined")return Promise.resolve();
+if(tiffLoadPromise)return tiffLoadPromise;
+tiffLoadPromise=loadExternalScript("https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js")
+.catch(err=>{tiffLoadPromise=null;throw err});
+return tiffLoadPromise;
+}
+function ensurePsdCodec(){
+if(typeof window.agPsd!=="undefined")return Promise.resolve();
+if(psdLoadPromise)return psdLoadPromise;
+psdLoadPromise=loadExternalScript("https://cdn.jsdelivr.net/npm/ag-psd@34.2.6/dist/index.min.js")
+.catch(err=>{psdLoadPromise=null;throw err});
+return psdLoadPromise;
+}
+async function decodeTiffFallback(file){
+try{await ensureTiffCodec()}catch(e){throw new Error("TIFF codec unavailable (check connection)")}
+const buf=await file.arrayBuffer();
+const ifds=window.UTIF.decode(buf);
+if(!ifds||!ifds.length)throw new Error("Invalid TIFF");
+const ifd=ifds[0];
+window.UTIF.decodeImage(buf,ifd);
+const rgba=window.UTIF.toRGBA8(ifd);
+const w=ifd.width,h=ifd.height;
+if(!w||!h||!rgba)throw new Error("TIFF decode failed");
+const c=document.createElement("canvas");c.width=w;c.height=h;
+const ctx=c.getContext("2d");
+const imgData=ctx.createImageData(w,h);
+imgData.data.set(rgba);
+ctx.putImageData(imgData,0,0);
+const blob=await domCanvasToBlob(c,"image/png");
+releaseCanvas(c);
+return blob;
+}
+async function decodePsdFallback(file){
+try{await ensurePsdCodec()}catch(e){throw new Error("PSD codec unavailable (check connection)")}
+const buf=await file.arrayBuffer();
+const psd=window.agPsd.readPsd(buf,{skipLayerImageData:true,skipThumbnail:true});
+if(!psd||!psd.canvas)throw new Error("PSD has no flattened preview");
+const blob=await domCanvasToBlob(psd.canvas,"image/png");
+releaseCanvas(psd.canvas);
+return blob;
+}
+async function fixSvgBlob(file){
+const raw=await file.text();
+const doc=new DOMParser().parseFromString(raw,"image/svg+xml");
+const svg=doc.documentElement;
+if(!svg||svg.tagName.toLowerCase()!=="svg")throw new Error("Invalid SVG");
+const hasW=svg.hasAttribute("width")&&parseFloat(svg.getAttribute("width"))>0;
+const hasH=svg.hasAttribute("height")&&parseFloat(svg.getAttribute("height"))>0;
+if(!hasW||!hasH){
+let w=1024,h=1024;
+const vb=(svg.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);
+if(vb.length===4&&vb[2]>0&&vb[3]>0){w=vb[2];h=vb[3]}
+svg.setAttribute("width",String(Math.round(w)));
+svg.setAttribute("height",String(Math.round(h)));
+return new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"});
+}
+return null;
+}
+async function decodeFile(file,item){
+if(isPsdFile(file)){
+const pngBlob=await decodePsdFallback(file);
+if(item){if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);item.previewUrl=URL.createObjectURL(pngBlob)}
+return decodeNative(pngBlob);
+}
+try{
+const res=await decodeNative(file);
+if((res.width||res.naturalWidth)>0&&(res.height||res.naturalHeight)>0)return res;
+if(typeof res.close==="function")res.close();
+throw new Error("Zero-dimension image");
+}catch(err){
+if(isSvgFile(file)){
+const patched=await fixSvgBlob(file);
+if(patched)return decodeNative(patched);
+throw err;
+}
+let pngBlob=null;
+if(isHeicFile(file))pngBlob=await decodeHeicFallback(file);
+else if(isTiffFile(file))pngBlob=await decodeTiffFallback(file);
+else throw err;
+if(item){if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);item.previewUrl=URL.createObjectURL(pngBlob)}
+return decodeNative(pngBlob);
+}
+}
+function computeAutoQuality(w,h,fmt){
+const mp=(w*h)/1e6;
+if(fmt==="jpeg")return mp>=12?76:mp>=6?79:mp>=2?82:mp>=.5?85:88;
+if(fmt==="webp")return mp>=12?75:mp>=6?78:mp>=2?81:mp>=.5?84:88;
+return mp>=4?80:86;
+}
+function maxColorsFromQuality(q){return Math.round(16+Math.max(0,Math.min(1,(q-10)/90))*240)}
+async function convertItem(item){
+try{await convertItemCore(item,1)}catch(err){
+const msg=err&&err.message||"";
+const area=(item.width||0)*(item.height||0);
+if(area>16777216&&msg!=="HEIC unsupported in this browser"&&msg!=="WebP unsupported"){
+const scale=Math.sqrt(16777216/area)*0.98;
+await convertItemCore(item,scale);
+item.outNote=item.outNote?item.outNote+" · Fit":"Fit";
+return;
+}
+throw err;
+}
+}
+async function convertItemCore(item,scale){
+const bmp=await decodeFile(item.file,item);
+const srcW=bmp.width||bmp.naturalWidth,srcH=bmp.height||bmp.naturalHeight;
+if(!srcW||!srcH)throw new Error("Invalid image");
+const w=scale<1?Math.max(1,Math.floor(srcW*scale)):srcW;
+const h=scale<1?Math.max(1,Math.floor(srcH*scale)):srcH;
+item.width=w;item.height=h;
+const canvas=createWorkingCanvas(w,h);
+let outBlob=null,usedQuality=null,note="";
+try{
+const ctx=canvas.getContext("2d",{alpha:true,willReadFrequently:state.format==="png"});
+if(!ctx)throw new Error("Canvas unavailable");
+const fmt=state.format;
+const opaque=fmt==="jpeg"||(fmt==="png"&&!state.png.alpha)||(fmt==="webp"&&!state.webp.alpha);
+if(opaque){ctx.fillStyle=fmt==="jpeg"?state.jpg.matte:"#ffffff";ctx.fillRect(0,0,w,h)}
+ctx.drawImage(bmp,0,0,w,h);
+if(typeof bmp.close==="function")bmp.close();
+const sameMime=inferMime(item.file)===mimeForFormat(fmt);
+if(fmt==="jpeg"){
+const targetQ=state.auto?computeAutoQuality(w,h,"jpeg"):state.quality;
+usedQuality=targetQ;
+let cand=await canvasToBlob(canvas,"image/jpeg",targetQ/100);
+if(state.jpg.stripMeta)cand=new Blob([stripJpegMetadata(await cand.arrayBuffer())],{type:"image/jpeg"});
+if(state.auto&&sameMime&&cand.size>item.file.size){
+for(let q=targetQ-4;q>=72;q-=4){
+let test=await canvasToBlob(canvas,"image/jpeg",q/100);
+if(state.jpg.stripMeta)test=new Blob([stripJpegMetadata(await test.arrayBuffer())],{type:"image/jpeg"});
+if(test.size<cand.size){cand=test;usedQuality=q}
+if(cand.size<=item.file.size)break;
+}
+}
+if(state.auto&&sameMime&&cand.size>=item.file.size){outBlob=item.file;note="Optimal"}else outBlob=cand;
+}else if(fmt==="png"){
+let lossless=await canvasToBlob(canvas,"image/png");
+if(state.png.stripMeta)lossless=new Blob([stripPngChunks(await lossless.arrayBuffer())],{type:"image/png"});
+outBlob=lossless;
+const q=state.auto?computeAutoQuality(w,h,"png"):state.quality;
+const tryPal=state.png.mode==="palette"||(state.png.mode==="auto"&&(state.auto||q<100));
+if(tryPal&&caps.compressionStream&&w*h<=16e6){
+const maxColors=state.auto?256:maxColorsFromQuality(q);
+const indexed=await encodeIndexedPng(ctx.getImageData(0,0,w,h),maxColors,state.png.alpha);
+if(indexed&&indexed.size<outBlob.size){outBlob=indexed;usedQuality=maxColors;note=maxColors+" colors"}else note="Lossless";
+}else note="Lossless";
+if(state.auto&&sameMime&&outBlob.size>=item.file.size){outBlob=item.file;note="Optimal"}
+}else if(fmt==="webp"){
+if(!caps.webp)throw new Error("WebP unsupported");
+if(state.webp.mode==="lossless"){
+outBlob=await canvasToBlob(canvas,"image/webp",1);note="Lossless";
+}else{
+const targetQ=state.auto?computeAutoQuality(w,h,"webp"):state.quality;
+usedQuality=targetQ;
+let cand=await canvasToBlob(canvas,"image/webp",targetQ/100);
+if(state.auto&&sameMime&&cand.size>item.file.size){
+for(let q=targetQ-4;q>=74;q-=4){
+const test=await canvasToBlob(canvas,"image/webp",q/100);
+if(test.size<cand.size){cand=test;usedQuality=q}
+if(cand.size<=item.file.size)break;
+}
+}
+outBlob=cand;
+}
+if(state.auto&&sameMime&&outBlob.size>=item.file.size){outBlob=item.file;note="Optimal"}
+}
+}finally{
+releaseCanvas(canvas);
+}
+if(item.outUrl)URL.revokeObjectURL(item.outUrl);
+item.outBlob=outBlob;
+item.outUrl=URL.createObjectURL(outBlob);
+item.outName=baseName(item.file.name)+"."+extForFormat(state.format);
+item.usedQuality=usedQuality;
+item.outNote=note;
+item.status="done";
+}
+function buildZipBlob(entries){
+const enc=new TextEncoder(),local=[],central=[],seen=new Map();let offset=0;
+for(let i=0;i<entries.length;i++){
+const e=entries[i];let name=e.name;
+const count=seen.get(name)||0;seen.set(name,count+1);
+if(count>0){const dot=name.lastIndexOf(".");name=dot>0?name.slice(0,dot)+" ("+count+")"+name.slice(dot):name+" ("+count+")"}
+const nb=enc.encode(name),d=e.bytes,crc=crc32(d);
+const lh=new Uint8Array(30+nb.length),ldv=new DataView(lh.buffer);
+ldv.setUint32(0,0x04034b50,true);ldv.setUint16(4,20,true);ldv.setUint16(6,0x0800,true);
+ldv.setUint32(14,crc,true);ldv.setUint32(18,d.length,true);ldv.setUint32(22,d.length,true);ldv.setUint16(26,nb.length,true);
+lh.set(nb,30);local.push(lh,d);
+const cd=new Uint8Array(46+nb.length),cdv=new DataView(cd.buffer);
+cdv.setUint32(0,0x02014b50,true);cdv.setUint16(4,20,true);cdv.setUint16(6,20,true);cdv.setUint16(8,0x0800,true);
+cdv.setUint32(16,crc,true);cdv.setUint32(20,d.length,true);cdv.setUint32(24,d.length,true);cdv.setUint16(28,nb.length,true);cdv.setUint32(42,offset,true);
+cd.set(nb,46);central.push(cd);
+offset+=lh.length+d.length;
+}
+let cdSize=0;for(let i=0;i<central.length;i++)cdSize+=central[i].length;
+const eocd=new Uint8Array(22),edv=new DataView(eocd.buffer);
+edv.setUint32(0,0x06054b50,true);edv.setUint16(8,entries.length,true);edv.setUint16(10,entries.length,true);
+edv.setUint32(12,cdSize,true);edv.setUint32(16,offset,true);
+return new Blob([].concat(local,central,[eocd]),{type:"application/zip"});
+}
+function syncControlsUI(){
+document.querySelectorAll('.segmented[aria-label="Output format"] button').forEach(btn=>{
+const active=btn.dataset.format===state.format;
+btn.classList.toggle("active",active);
+btn.setAttribute("aria-selected",String(active));
+});
+optionsTitle.textContent=labelForFormat(state.format)+" Options";
+document.querySelectorAll(".format-group").forEach(g=>{g.hidden=g.dataset.group!==state.format});
+const isLossless=(state.format==="png"&&state.png.mode==="lossless")||(state.format==="webp"&&state.webp.mode==="lossless");
+sliderRow.hidden=state.auto||isLossless;
+qualityReadout.textContent=state.format==="png"?maxColorsFromQuality(state.quality)+" colors":state.quality+"%";
+updateSliderTrack();
+}
+function markPending(){
+for(let i=0;i<state.items.length;i++){
+const it=state.items[i];
+if(it.status==="done"||it.status==="error"){it.status="pending";it.error=""}
+}
+renderQueue();
+}
+function renderQueue(){
+const has=state.items.length>0;
+dropzone.classList.toggle("compact",has);
+dropTitle.textContent=has?state.items.length+" image"+(state.items.length===1?"":"s"):"Drop images";
+dropSub.textContent=has?"Tap or drop to add":(caps.touch?"tap to browse":"or click to browse");
+queueEl.innerHTML="";
+const frag=document.createDocumentFragment();
+for(let i=0;i<state.items.length;i++){
+const item=state.items[i];
+const row=document.createElement("div");row.className="file-row";
+const tb=document.createElement("button");tb.type="button";tb.className="thumb-btn";
+tb.title=item.status==="done"?"Compare":item.file.name;
+const img=document.createElement("img");
+img.src=item.status==="done"&&item.outUrl?item.outUrl:item.previewUrl;
+img.alt=item.file.name;tb.appendChild(img);
+if(item.status==="done")tb.addEventListener("click",()=>openCompare(item));
+const info=document.createElement("div");info.className="file-info";
+const name=document.createElement("div");name.className="file-name";name.textContent=item.file.name;
+const meta=document.createElement("div");meta.className="file-meta";
+if(item.status==="done"&&item.outBlob){
+const diff=item.file.size-item.outBlob.size;
+const pct=item.file.size>0?Math.round((diff/item.file.size)*100):0;
+const sp=document.createElement("span");sp.textContent=formatBytes(item.file.size)+" → "+formatBytes(item.outBlob.size);
+meta.appendChild(sp);
+if(pct>0){const b=document.createElement("span");b.className="badge-save";b.textContent="-"+pct+"%";meta.appendChild(b)}
+if(item.outNote){const n=document.createElement("span");n.className="badge-note";n.textContent=item.outNote;meta.appendChild(n)}
+}else if(item.status==="processing"){
+meta.textContent="Converting…";
+}else if(item.status==="error"){
+const b=document.createElement("span");b.className="badge-err";b.textContent=item.error||"Failed";meta.appendChild(b);
+}else{
+meta.textContent=formatBytes(item.file.size);
+}
+info.append(name,meta);
+const actions=document.createElement("div");actions.className="row-actions";
+if(item.status==="processing"){
+const sp=document.createElement("div");sp.className="spinner";actions.appendChild(sp);
+}else if(item.status==="done"&&item.outBlob){
+const dl=document.createElement("button");dl.type="button";dl.className="icon-btn primary";
+dl.title="Download "+item.outName;dl.setAttribute("aria-label","Download "+item.outName);
+dl.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 19h14"/></svg>';
+dl.addEventListener("click",()=>downloadBlob(item.outBlob,item.outName));
+actions.appendChild(dl);
+}
+const rm=document.createElement("button");rm.type="button";rm.className="icon-btn";
+rm.title="Remove";rm.setAttribute("aria-label","Remove "+item.file.name);rm.disabled=state.converting;
+rm.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+rm.addEventListener("click",()=>removeItem(item.id));
+actions.appendChild(rm);
+row.append(tb,info,actions);frag.appendChild(row);
+}
+queueEl.appendChild(frag);
+updateActionBar();
+}
+function updateActionBar(){
+const total=state.items.length;
+const done=state.items.filter(i=>i.status==="done"&&i.outBlob);
+const pending=state.items.filter(i=>i.status==="pending").length;
+btnClear.hidden=total===0;btnClear.disabled=state.converting;btnConvert.disabled=total===0||state.converting;
+if(total===0){summaryText.textContent="";btnConvert.hidden=false;btnConvert.textContent="Convert";btnDownloadAll.hidden=true;return}
+if(state.converting){summaryText.innerHTML="<strong>"+done.length+" of "+total+"</strong>";btnConvert.hidden=false;btnConvert.textContent="Converting…";btnDownloadAll.hidden=true;return}
+if(done.length===total&&pending===0){
+const orig=done.reduce((s,i)=>s+i.file.size,0),out=done.reduce((s,i)=>s+i.outBlob.size,0);
+const pct=orig>0?Math.round(((orig-out)/orig)*100):0;
+summaryText.innerHTML=pct>0?"<strong>Saved "+pct+"%</strong> · "+formatBytes(out):"<strong>"+formatBytes(out)+"</strong>";
+btnConvert.hidden=true;btnDownloadAll.hidden=false;
+btnDownloadAll.querySelector("span").textContent=done.length===1?"Download":"Download ZIP";
+}else{
+summaryText.textContent=formatBytes(state.items.reduce((s,i)=>s+i.file.size,0));
+btnConvert.hidden=false;btnConvert.textContent="Convert";btnDownloadAll.hidden=true;
+}
+}
+function addFiles(list){
+const incoming=Array.prototype.slice.call(list||[]).filter(isImageFile);
+if(!incoming.length){showToast("Select image files");return}
+for(let i=0;i<incoming.length;i++){
+const file=incoming[i];
+const item={id:nextId++,file,previewUrl:URL.createObjectURL(file),outUrl:null,outBlob:null,outName:"",outNote:"",usedQuality:null,width:0,height:0,status:"pending",error:""};
+state.items.push(item);
+}
+renderQueue();
+}
+function removeItem(id){
+const idx=state.items.findIndex(i=>i.id===id);if(idx===-1)return;
+const r=state.items.splice(idx,1)[0];
+if(r.previewUrl)URL.revokeObjectURL(r.previewUrl);
+if(r.outUrl)URL.revokeObjectURL(r.outUrl);
+renderQueue();
+}
+function clearAll(){
+for(let i=0;i<state.items.length;i++){
+const it=state.items[i];
+if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
+if(it.outUrl)URL.revokeObjectURL(it.outUrl);
+}
+state.items=[];fileInput.value="";renderQueue();
+}
+async function runBatch(){
+if(state.converting||!state.items.length)return;
+state.converting=true;renderQueue();
+let failed=0;
+for(let i=0;i<state.items.length;i++){
+const it=state.items[i];
+it.status="processing";it.error="";renderQueue();
+await new Promise(r=>setTimeout(r,16));
+try{await convertItem(it)}catch(err){it.status="error";it.error=err&&err.message?err.message:"Failed";failed++}
+renderQueue();
+}
+state.converting=false;renderQueue();
+showToast(failed===0?"Done":"Done with "+failed+" error"+(failed===1?"":"s"));
+}
+async function downloadAll(){
+const done=state.items.filter(i=>i.status==="done"&&i.outBlob);if(!done.length)return;
+if(done.length===1){downloadBlob(done[0].outBlob,done[0].outName);return}
+const totalBytes=done.reduce((s,i)=>s+i.outBlob.size,0);
+if(totalBytes>104857600){
+btnDownloadAll.disabled=true;
+showToast("Large batch — downloading individually");
+try{
+for(let i=0;i<done.length;i++){
+downloadBlob(done[i].outBlob,done[i].outName);
+if(i<done.length-1)await new Promise(r=>setTimeout(r,220));
+}
+}finally{btnDownloadAll.disabled=false}
+return;
+}
+btnDownloadAll.disabled=true;
+try{
+const entries=[];
+for(let i=0;i<done.length;i++)entries.push({name:done[i].outName,bytes:new Uint8Array(await done[i].outBlob.arrayBuffer())});
+downloadBlob(buildZipBlob(entries),"converted-"+extForFormat(state.format)+".zip");
+showToast("ZIP saved");
+}catch(e){showToast("Could not create ZIP")}
+finally{btnDownloadAll.disabled=false}
+}
+function setComparePos(ratio){
+const pct=Math.max(2,Math.min(98,ratio*100));
+const clip="inset(0 0 0 "+pct+"%)";
+compareAfterWrap.style.webkitClipPath=clip;
+compareAfterWrap.style.clipPath=clip;
+compareDivider.style.left=pct+"%";
+compareKnob.style.left=pct+"%";
+}
+function openCompare(item){
+compareTitle.textContent=item.file.name;
+compareBefore.src=item.previewUrl;compareAfter.src=item.outUrl;
+tagBefore.textContent="Original · "+formatBytes(item.file.size);
+tagAfter.textContent=labelForFormat(state.format)+" · "+formatBytes(item.outBlob.size);
+const pct=item.file.size>0?Math.round(((item.file.size-item.outBlob.size)/item.file.size)*100):0;
+compareStats.textContent=(item.width&&item.height?item.width+"×"+item.height:"")+(pct>0?" · -"+pct+"%":"");
+setComparePos(.5);compareModal.hidden=false;
+}
+function closeCompareModal(){compareModal.hidden=true}
+let dragging=false;
+function updateCompare(e){
+const rect=compareStage.getBoundingClientRect();
+const x=e.touches&&e.touches.length?e.touches[0].clientX:e.clientX;
+setComparePos((x-rect.left)/rect.width);
+}
+if(caps.pointerEvents){
+compareStage.addEventListener("pointerdown",e=>{
+dragging=true;
+try{if(compareStage.setPointerCapture)compareStage.setPointerCapture(e.pointerId)}catch(err){}
+updateCompare(e);
+});
+compareStage.addEventListener("pointermove",e=>{if(dragging)updateCompare(e)});
+compareStage.addEventListener("pointerup",()=>{dragging=false});
+compareStage.addEventListener("pointercancel",()=>{dragging=false});
+}else{
+compareStage.addEventListener("mousedown",e=>{dragging=true;updateCompare(e)});
+window.addEventListener("mousemove",e=>{if(dragging)updateCompare(e)});
+window.addEventListener("mouseup",()=>{dragging=false});
+compareStage.addEventListener("touchstart",e=>{dragging=true;updateCompare(e)},{passive:true});
+compareStage.addEventListener("touchmove",e=>{if(dragging){e.preventDefault();updateCompare(e)}},{passive:false});
+compareStage.addEventListener("touchend",()=>{dragging=false});
+}
+closeCompare.addEventListener("click",closeCompareModal);
+compareModal.addEventListener("click",e=>{if(e.target===compareModal)closeCompareModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!compareModal.hidden)closeCompareModal()});
+dropzone.addEventListener("click",e=>{
+if(e.target===btnAddMore){fileInput.click();return}
+fileInput.click();
+});
+dropzone.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click()}});
+fileInput.addEventListener("change",e=>{addFiles(e.target.files);fileInput.value=""});
+["dragenter","dragover"].forEach(evt=>dropzone.addEventListener(evt,e=>{e.preventDefault();dropzone.classList.add("dragover")}));
+["dragleave","drop"].forEach(evt=>dropzone.addEventListener(evt,e=>{e.preventDefault();dropzone.classList.remove("dragover")}));
+dropzone.addEventListener("drop",e=>{
+e.stopPropagation();hideOverlay();
+if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files);
+});
+let dragDepth=0;
+function hasFiles(e){
+const t=e.dataTransfer&&e.dataTransfer.types;
+return t?Array.prototype.indexOf.call(t,"Files")!==-1:false;
+}
+function hideOverlay(){dragDepth=0;windowDropOverlay.classList.remove("active");dropzone.classList.remove("dragover")}
+window.addEventListener("dragenter",e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;windowDropOverlay.classList.add("active")});
+window.addEventListener("dragover",e=>{if(!hasFiles(e))return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="copy";windowDropOverlay.classList.add("active")});
+window.addEventListener("dragleave",e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(dragDepth===0)windowDropOverlay.classList.remove("active")});
+window.addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();hideOverlay();if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
+window.addEventListener("blur",hideOverlay);
+document.querySelectorAll('.segmented[aria-label="Output format"] button').forEach(btn=>{
+btn.addEventListener("click",()=>{
+if(state.format===btn.dataset.format)return;
+state.format=btn.dataset.format;
+if(state.format==="webp"&&!caps.webp){state.format="jpeg";showToast("WebP unsupported — switched to JPG")}
+syncControlsUI();markPending();
+});
+});
+autoToggle.addEventListener("change",()=>{state.auto=autoToggle.checked;syncControlsUI();markPending()});
+qualitySlider.addEventListener("input",()=>{state.quality=Number(qualitySlider.value);syncControlsUI();markPending()});
+optionsToggle.addEventListener("click",()=>{
+state.optionsOpen=!state.optionsOpen;
+optionsToggle.setAttribute("aria-expanded",String(state.optionsOpen));
+optionsPanel.hidden=!state.optionsOpen;
+});
+document.querySelectorAll(".swatch").forEach(sw=>{
+sw.addEventListener("click",()=>{
+state.jpg.matte=sw.dataset.color;jpgMatteColor.value=sw.dataset.color;
+document.querySelectorAll(".swatch").forEach(s=>s.classList.toggle("active",s===sw));
+markPending();
+});
+});
+jpgMatteColor.addEventListener("input",()=>{state.jpg.matte=jpgMatteColor.value;document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("active"));markPending()});
+jpgStripMeta.addEventListener("change",()=>{state.jpg.stripMeta=jpgStripMeta.checked;markPending()});
+pngModeSeg.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{
+state.png.mode=btn.dataset.value;
+pngModeSeg.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b===btn));
+syncControlsUI();markPending();
+}));
+pngAlpha.addEventListener("change",()=>{state.png.alpha=pngAlpha.checked;markPending()});
+pngStripMeta.addEventListener("change",()=>{state.png.stripMeta=pngStripMeta.checked;markPending()});
+webpModeSeg.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{
+state.webp.mode=btn.dataset.value;
+webpModeSeg.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b===btn));
+syncControlsUI();markPending();
+}));
+webpAlpha.addEventListener("change",()=>{state.webp.alpha=webpAlpha.checked;markPending()});
+btnClear.addEventListener("click",clearAll);
+btnConvert.addEventListener("click",runBatch);
+btnDownloadAll.addEventListener("click",downloadAll);
+if(!caps.webp){const t=document.querySelector('button[data-format="webp"]');if(t){t.disabled=true;t.setAttribute("aria-disabled","true");t.title="WebP unsupported"}if(state.format==="webp")state.format="jpeg"}
+syncControlsUI();renderQueue();
+})();</script></body></html>
